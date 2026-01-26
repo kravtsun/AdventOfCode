@@ -23,7 +23,7 @@ static auto star1(const std::string &filename) {
     std::int64_t res = 0;
     for (int i = 0; i < points.size(); ++i) {
         for (int j = i + 1; j < points.size(); ++j) {
-            auto cur_area = std::abs(points[i].x() - points[j].x() + 1) * std::abs(points[i].y() - points[j].y() + 1);
+            auto cur_area = (std::abs(points[i].x() - points[j].x()) + 1)  * (std::abs(points[i].y() - points[j].y()) + 1);
             res = std::max(res, cur_area);
         }
     }
@@ -58,7 +58,7 @@ static auto star2(const std::string &filename) {
     for (int i = 0; i < n; ++i) {
         for (int j = i + 1; j < n; ++j) {
             bool isGood = true;
-            auto curArea = std::abs(points[i].x() - points[j].x() + 1) * std::abs(points[i].y() - points[j].y() + 1);
+            auto curArea = (std::abs(points[i].x() - points[j].x()) + 1) * (std::abs(points[i].y() - points[j].y()) + 1);
             PointInt p_min{std::min(points[i].x(), points[j].x()), std::min(points[i].y(), points[j].y())};
             PointInt p_max{std::max(points[i].x(), points[j].x()), std::max(points[i].y(), points[j].y())};
             for (auto p : points_extended) {
