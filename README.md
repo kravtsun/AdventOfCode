@@ -1,5 +1,5 @@
 # AdventOfCode
-Advent of Code adventures in C++ adventofcode.com/
+Advent of Code adventures in C++ [adventofcode.com](https://adventofcode.com/2025)
 
 # 2024 Languages by folder
 
