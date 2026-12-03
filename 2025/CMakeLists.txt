@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.5)
 
 project(AOC_2025)
 
-add_subdirectory(aoc_utils)
+add_subdirectory(../aoc_utils)
 
 add_subdirectory(solution03)
 add_subdirectory(solution04)
