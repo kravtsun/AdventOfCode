@@ -29,7 +29,7 @@ static inline int char2digit(char c) {
 static inline auto get_input_filepath(const std::string &filename, int itask) {
     std::ostringstream os;
     os << std::setw(2) << std::setfill('0') << itask;
-    return std::filesystem::path(CMAKE_SOURCE_DIR) / ("solution" + os.str()) / filename;
+    return std::filesystem::path(CMAKE_SOURCE_DIR) / ("2026/solution" + os.str()) / filename;
 }
 
 static const std::string EXAMPLE_INPUT_FILE = "example_input.txt";

@@ -3,9 +3,8 @@ project(AdventOfCode)
 
 set(CMAKE_CXX_STANDARD 20)
 
-foreach (i RANGE 1 25)
-    if (EXISTS "${PROJECT_SOURCE_DIR}/solution${i}/main.cpp")
-        add_executable(solution${i} "${PROJECT_SOURCE_DIR}/solution${i}/main.cpp")
-        target_compile_definitions(solution${i} PRIVATE WORKDIR="${PROJECT_SOURCE_DIR}/solution${i}/")
-    endif ()
-endforeach ()
+add_subdirectory(aoc_utils)
+add_subdirectory(2026/solution01)
+add_subdirectory(2026/solution02)
+add_subdirectory(2026/solution03)
+
