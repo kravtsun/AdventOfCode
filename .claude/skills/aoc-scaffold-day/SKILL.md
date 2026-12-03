@@ -1,11 +1,11 @@
 ---
 name: aoc-scaffold-day
-description: Scaffold a new Advent of Code C++ solution from a pasted puzzle statement. Use when the user pastes an AoC task description (or says "new day/task/solution", "prepare solution NN", "add part 2") in a repo with `<year>/solutionNN/` folders. Creates the solution folder, CMake wiring, split solution.h/main.cpp/test.cpp, extracts examples and expected answers per star into files and registers GoogleTest/CTest tests that are red until star1/star2 are implemented.
+description: Scaffold a new Advent of Code C++ solution from a pasted puzzle statement. Use when the user pastes an AoC task description (or says "new day/task/solution", "prepare solution NN", "add part 2") in a repo with `<year>/solutionNN/` folders. Creates the solution folder, CMake wiring, split solution.h/test.cpp (test target only, no separate executable), extracts examples and expected answers per star into files and registers GoogleTest/CTest tests that are red until star1/star2 are implemented.
 ---
 
 # AoC day scaffolding (C++)
 
-Applies to repos laid out like `kravtsun/AdventOfCode`: root `CMakeLists.txt` that adds `aoc_utils` and `<year>/`; `<year>/CMakeLists.txt` that `add_subdirectory(solutionNN)`; targets named `y<year>_solutionNN`. If the repo does not look like that, stop and ask the user instead of improvising.
+Applies to repos laid out like `kravtsun/AdventOfCode`: root `CMakeLists.txt` that adds `aoc_utils` and `<year>/`; `<year>/CMakeLists.txt` that `add_subdirectory(solutionNN)`; the only target per solution is `y<year>_solutionNN_test`. If the repo does not look like that, stop and ask the user instead of improvising.
 
 This skill **creates files on request**. It does not solve the puzzle. Leave `star1`/`star2` as stubs (the user implements them) unless the user explicitly asks for a solution.
 
@@ -34,18 +34,17 @@ This skill **creates files on request**. It does not solve the puzzle. Leave `st
    cmake --build build --target y<year>_solutionNN_test
    ctest --test-dir build -R '^y<year>_solutionNN\.' --verbose
    ```
-   Test names are `y<year>_solutionNN.Sample.Part1` and `...Part2`; each logs every example filename, including passing examples. Use a fresh build directory if the existing build was configured with another compiler. Both generated targets use C++23. The first configure downloads GoogleTest unless a system GTest is found; `-DAOC_BUILD_TESTS=OFF` skips tests entirely. CTest does not rebuild: rebuild the `_test` target before `ctest`.
+   Test names are `y<year>_solutionNN.Sample.Part1` and `...Part2`; each logs every example filename, including passing examples. Use a fresh build directory if the existing build was configured with another compiler. The generated test target uses C++23. The first configure downloads GoogleTest unless a system GTest is found; `-DAOC_BUILD_TESTS=OFF` skips tests entirely. CTest does not rebuild: rebuild the `_test` target before `ctest`.
 
-5. Tell the user: files created, which parts have samples, test status (red as expected), and how to run `solutionNN` on `input.txt` (`./build/<year>/solutionNN/solutionNN`; the user supplies its contents).
+5. Tell the user: files created, which parts have samples, test status (red as expected), and that the answers for the real puzzle input come from the `Real.Part1`/`Real.Part2` tests of the same test target (printed as `[ answer   ] PartN: ...`; skipped while `input.txt` is empty; the user supplies its contents). There is no separate executable.
 
 ## Generated layout
 
 ```
 <year>/solutionNN/
-  CMakeLists.txt        # solution + <target>_test (GoogleTest, gtest_discover_tests)
+  CMakeLists.txt        # <target>_test only (GoogleTest, gtest_discover_tests)
   solution.h            # parse / star1 / star2 (header-only, namespace solution)
-  main.cpp              # runs both stars on input.txt via aoc_utils
-  test.cpp              # Sample.Part1 / Sample.Part2, data-driven from example_* files
+  test.cpp              # Sample.Part1/Part2 (data-driven from example_* files) + Real.Part1/Part2 (input.txt)
    input.txt             # empty placeholder for the user's puzzle input
   example_input.txt     # star 1 sample (step 2)
   example_answer.txt

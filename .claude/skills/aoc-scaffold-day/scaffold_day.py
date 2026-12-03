@@ -12,7 +12,7 @@ from pathlib import Path
 SKILL_DIR = Path(__file__).resolve().parent
 TEMPLATES = SKILL_DIR / "templates"
 GTEST_MARKER = "AOC_BUILD_TESTS"
-FILES = ["CMakeLists.txt", "solution.h", "main.cpp", "test.cpp"]
+FILES = ["CMakeLists.txt", "solution.h", "test.cpp"]
 
 
 def fail(msg: str) -> None:
@@ -101,7 +101,7 @@ def cmd_new(args: argparse.Namespace) -> None:
     print(f"{'added' if registered else 'already had'} add_subdirectory({name}) in {year_dir / 'CMakeLists.txt'}")
     if gtest_added:
         print(f"added GoogleTest setup (option {GTEST_MARKER}) to {repo / 'CMakeLists.txt'}")
-    print(f"target: y{year}_{name}   test target: y{year}_{name}_test")
+    print(f"test target (the only target): y{year}_{name}_test")
     print("next: write example_input.txt/example_answer.txt (star 1) from the statement")
 
 

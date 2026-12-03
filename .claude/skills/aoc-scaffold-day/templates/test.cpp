@@ -1,4 +1,5 @@
 // Data-driven sample tests read the example file pairs from the solution folder.
+// Real.Part1/Real.Part2 run the stars on input.txt and print the answers.
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -73,6 +74,22 @@ TEST(Sample, Part1) {
 
 TEST(Sample, Part2) {
     check_samples("Part2", "2", solution::star2);
+}
+
+template <class Star>
+void run_real(const char *part, Star star) {
+    const auto path = kDir / "input.txt";
+    if (!fs::exists(path) || fs::file_size(path) == 0) GTEST_SKIP() << "no puzzle input in " << path;
+    const auto input = solution::parse(aoc_utils::read_lines(path));
+    std::cout << "[ answer   ] " << part << ": " << to_text(star(input)) << std::endl;
+}
+
+TEST(Real, Part1) {
+    run_real("Part1", solution::star1);
+}
+
+TEST(Real, Part2) {
+    run_real("Part2", solution::star2);
 }
 
 } // namespace
