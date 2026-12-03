@@ -19,7 +19,7 @@ Root `CMakeLists.txt` and `2025/CMakeLists.txt` are **independent CMake projects
 
 - 2026 (and the shared root build): `cmake -B build -S . && cmake --build build`, then run e.g. `./build/2026/solution01/solution01`.
 - 2025: `cmake -B build -S 2025 && cmake --build build`, then run the resulting `solutionNN` binary.
-- Each C++ solution target links against the shared `aoc_utils` static library and expects to be run with its working directory able to resolve `CMAKE_SOURCE_DIR` (baked in at compile time via `target_compile_definitions`), **not** the input files relative to the binary.
+- Each C++ solution target links against the shared `aoc_utils` static library and expects to be run with its working directory able to resolve `AOC_ROOT_DIR` and `AOC_YEAR` (baked in at compile time via `target_compile_definitions`; `AOC_YEAR` must be set by each year's CMake project before `add_subdirectory(aoc_utils)`), **not** the input files relative to the binary.
 - There is no test suite; correctness is checked manually by running against `example_input.txt` first, then `input.txt`, and comparing the printed result against the Advent of Code website's accepted answer.
 
 ## `aoc_utils` shared library
@@ -29,8 +29,6 @@ Root `CMakeLists.txt` and `2025/CMakeLists.txt` are **independent CMake projects
 - `io_helpers.h`: `read_lines(path)`, `char2digit(c)`, and `get_input_filepath(filename, itask)` / `get_example_input_filepath(itask)`.
 - `point.h`: `PointTmpl<T, N>` — a 2D/3D point with `x()/y()/z()`, arithmetic operators, `dist`/`distSquared`, and `left()/right()/up()/down()` helpers for 2D grid movement.
 - `field.h` / `field.cpp`: `Field` — a char-grid wrapper over `vector<string>` indexed by `Field::Point` (`PointTmpl<int, 2>`), with `is_good_point`, `height`/`width`, and `symbol_location`.
-
-**Known quirk**: `get_input_filepath` in `io_helpers.h` currently hardcodes the path prefix `"2026/solution" + <two-digit itask>"`. It resolves correctly for 2026 solutions but will build the wrong path for 2025 (and any other year) solutions that call it — check this hardcoded prefix before trusting input-path resolution outside the current year.
 
 ## Solution structure
 
