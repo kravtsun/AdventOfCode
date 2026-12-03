@@ -10,16 +10,15 @@ Personal Advent of Code (adventofcode.com) solutions, one folder per year (`2023
 
 - **2023**: standalone `main.cpp` files, no build system. Compile directly, e.g. `g++ -std=c++17 -O2 main.cpp -o main && ./main`.
 - **2024**: mixed languages (C++17/20, Python3, Haskell, Kotlin, Java). Some C++ solutions have their own standalone `CMakeLists.txt` (e.g. `2024/solution10`), others are compiled directly like 2023. See `README.md` for the exact command per solution.
-- **2025**: almost all C++20, built via the `2025/CMakeLists.txt` project (`AOC_2025`), which pulls in `../aoc_utils` and adds each `solutionNN` as a subdirectory/target. One Python and one Haskell solution remain (run directly per `README.md`).
-- **2026**: C++20 only, built via the root `CMakeLists.txt` (project `AdventOfCode`), which adds `aoc_utils` and each `2026/solutionNN` as a subdirectory/target.
+- **2025**: almost all C++20, built via the root `CMakeLists.txt`, which adds `2025/` (whose `CMakeLists.txt` adds each `solutionNN` as a subdirectory/target). One Python and one Haskell solution remain (run directly per `README.md`).
+- **2026**: C++20 only, built via the root `CMakeLists.txt` (project `AdventOfCode`), which adds `2026/` (whose `CMakeLists.txt` adds each `solutionNN` as a subdirectory/target).
 
-Root `CMakeLists.txt` and `2025/CMakeLists.txt` are **independent CMake projects** (different project names, both separately depending on `aoc_utils`) — there is no single top-level build that covers both years at once.
+The root `CMakeLists.txt` is a single project that adds `aoc_utils`, `2025/` and `2026/`. Each year's `CMakeLists.txt` defines `AOC_YEAR` (from its directory name) as a compile definition. Targets are named `y<year>_solutionNN` to avoid name clashes between years; the output binary is still called `solutionNN`.
 
 ## Building and running
 
-- 2026 (and the shared root build): `cmake -B build -S . && cmake --build build`, then run e.g. `./build/2026/solution01/solution01`.
-- 2025: `cmake -B build -S 2025 && cmake --build build`, then run the resulting `solutionNN` binary.
-- Each C++ solution target links against the shared `aoc_utils` static library and expects to be run with its working directory able to resolve `AOC_ROOT_DIR` and `AOC_YEAR` (baked in at compile time via `target_compile_definitions`; `AOC_YEAR` must be set by each year's CMake project before `add_subdirectory(aoc_utils)`), **not** the input files relative to the binary.
+- 2025 and 2026: `cmake -B build -S . && cmake --build build`, then run e.g. `./build/2025/solution03/solution03` or `./build/2026/solution01/solution01`.
+- Each C++ solution target links against the shared `aoc_utils` static library and expects to be run with its working directory able to resolve `CMAKE_SOURCE_DIR` and `AOC_YEAR` (baked in at compile time: `CMAKE_SOURCE_DIR` by `aoc_utils`, `AOC_YEAR` by each year's `CMakeLists.txt`), **not** the input files relative to the binary.
 - There is no test suite; correctness is checked manually by running against `example_input.txt` first, then `input.txt`, and comparing the printed result against the Advent of Code website's accepted answer.
 
 ## `aoc_utils` shared library

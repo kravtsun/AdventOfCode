@@ -8,13 +8,7 @@ add_library(aoc_utils
 
 target_include_directories(aoc_utils PUBLIC include)
 
-if(NOT DEFINED AOC_YEAR)
-    message(FATAL_ERROR "AOC_YEAR must be set before add_subdirectory(aoc_utils)")
-endif()
-
-target_compile_definitions(aoc_utils PUBLIC
-    AOC_ROOT_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/..\"
-    AOC_YEAR=\"${AOC_YEAR}\")
+target_compile_definitions(aoc_utils PUBLIC CMAKE_SOURCE_DIR=\"${CMAKE_SOURCE_DIR}\")
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(aoc_utils PUBLIC -fconcepts)

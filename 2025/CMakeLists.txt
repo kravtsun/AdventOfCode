@@ -1,9 +1,5 @@
-cmake_minimum_required(VERSION 3.5)
-
-project(AOC_2025)
-
-set(AOC_YEAR 2025)
-add_subdirectory(../aoc_utils ${CMAKE_BINARY_DIR}/aoc_utils)
+get_filename_component(AOC_YEAR ${CMAKE_CURRENT_SOURCE_DIR} NAME)
+add_compile_definitions(AOC_YEAR=\"${AOC_YEAR}\")
 
 add_subdirectory(solution03)
 add_subdirectory(solution04)

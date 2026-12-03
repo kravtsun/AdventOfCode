@@ -1,5 +1,4 @@
 #include "aoc_utils/field.h"
-#include "aoc_utils/io_helpers.h"
 #include <cassert>
 
 namespace aoc_utils {
