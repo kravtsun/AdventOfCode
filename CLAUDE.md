@@ -10,8 +10,8 @@ Personal Advent of Code (adventofcode.com) solutions, one folder per year (`2023
 
 - **2023**: standalone `main.cpp` files, no build system. Compile directly, e.g. `g++ -std=c++17 -O2 main.cpp -o main && ./main`.
 - **2024**: mixed languages (C++17/20, Python3, Haskell, Kotlin, Java). Some C++ solutions have their own standalone `CMakeLists.txt` (e.g. `2024/solution10`), others are compiled directly like 2023. See `README.md` for the exact command per solution.
-- **2025**: almost all C++20, built via the root `CMakeLists.txt`, which adds `2025/` (whose `CMakeLists.txt` adds each `solutionNN` as a subdirectory/target). One Python and one Haskell solution remain (run directly per `README.md`).
-- **2026**: C++20 only, built via the root `CMakeLists.txt` (project `AdventOfCode`), which adds `2026/` (whose `CMakeLists.txt` adds each `solutionNN` as a subdirectory/target).
+- **2025**: almost all C++23, built via the root `CMakeLists.txt`, which adds `2025/` (whose `CMakeLists.txt` adds each `solutionNN` as a subdirectory/target). One Python and one Haskell solution remain (run directly per `README.md`).
+- **2026**: C++23 only, built via the root `CMakeLists.txt` (project `AdventOfCode`), which adds `2026/` (whose `CMakeLists.txt` adds each `solutionNN` as a subdirectory/target).
 
 The root `CMakeLists.txt` is a single project that adds `aoc_utils`, `2025/` and `2026/`. Each year's `CMakeLists.txt` defines `AOC_YEAR` (from its directory name) as a compile definition. Targets are named `y<year>_solutionNN` to avoid name clashes between years; the output binary is still called `solutionNN`.
 

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(AdventOfCode)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 
 set(AOC_AVAILABLE_YEARS 2025 2026)
 set(AOC_YEAR 2026 CACHE STRING "Advent of Code year to build")

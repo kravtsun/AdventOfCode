@@ -14,4 +14,4 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(aoc_utils PUBLIC -fconcepts)
 endif()
 
-target_compile_features(aoc_utils PUBLIC cxx_std_20)
+target_compile_features(aoc_utils PUBLIC cxx_std_23)
