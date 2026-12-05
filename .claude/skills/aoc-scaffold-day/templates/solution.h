@@ -1,9 +1,8 @@
 #pragma once
 
-#include <cstdint>
-#include <stdexcept>
-#include <string>
-#include <vector>
+#include <bits/stdc++.h>
+
+using namespace std;
 
 namespace solution {
 
