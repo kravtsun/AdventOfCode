@@ -7,14 +7,14 @@
 
 namespace solution {
 
-using Input = std::vector<std::string>;
+using Task = std::vector<std::string>;
 using Answer = std::int64_t;
 
-inline Input parse(const std::vector<std::string> &lines) {
+inline Task parse(const std::vector<std::string> &lines) {
     return lines;
 }
 
-inline Answer star1([[maybe_unused]] const Input &lines) {
+inline Answer star1([[maybe_unused]] const Task &lines) {
     int res = 0;
     for (int i = 0; i < lines.size(); ++i) {
         for (int j = 0; j < lines[0].size(); ++j) {
@@ -34,7 +34,7 @@ inline Answer star1([[maybe_unused]] const Input &lines) {
     return res;
 }
 
-inline Answer star2([[maybe_unused]] const Input &lines) {
+inline Answer star2([[maybe_unused]] const Task &lines) {
     int res = 0;
     for (int i = 0; i < lines.size(); ++i) {
         for (int j = 0; j < lines[0].size(); ++j) {

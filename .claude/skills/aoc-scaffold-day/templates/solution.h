@@ -13,11 +13,11 @@ inline Input parse(const std::vector<std::string> &lines) {
     return lines;
 }
 
-inline Answer star1([[maybe_unused]] const Input &input) {
+inline Answer star1(const Input &input) {
     throw std::logic_error("star1 is not implemented");
 }
 
-inline Answer star2([[maybe_unused]] const Input &input) {
+inline Answer star2(const Input &input) {
     throw std::logic_error("star2 is not implemented");
 }
 

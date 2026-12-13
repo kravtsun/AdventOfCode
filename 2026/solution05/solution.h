@@ -156,10 +156,10 @@ struct ProcessorFactory {
     }
 };
 
-using Input = std::vector<unique_ptr<Processor>>;
+using Task = std::vector<unique_ptr<Processor>>;
 using Answer = std::int64_t;
 
-inline Input parse(const std::vector<std::string> &lines) {
+inline Task parse(const std::vector<std::string> &lines) {
     assert(lines.size() == 1);
     std::vector<unique_ptr<Processor>> res;
     auto s = lines[0];
@@ -177,7 +177,7 @@ inline Input parse(const std::vector<std::string> &lines) {
     return res;
 }
 
-inline Answer solve(const Input &processors, const int maxOperations, const int64_t maxResults = LLONG_MAX) {
+inline Answer solve(const Task &processors, const int maxOperations, const int64_t maxResults = LLONG_MAX) {
     set<int64_t> results;
     queue<pair<int64_t, int>> q; // current number, current operation index
     q.emplace(0, 0);
@@ -201,11 +201,11 @@ inline Answer solve(const Input &processors, const int maxOperations, const int6
     return accumulate(results.begin(), results.end(), 0LL);
 }
 
-inline Answer star1(const Input &processors) {
+inline Answer star1(const Task &processors) {
     return solve(processors, 3);
 }
 
-inline Answer star2(const Input &processors) {
+inline Answer star2(const Task &processors) {
     return solve(processors, INT_MAX, 10000 - 1);
 }
 

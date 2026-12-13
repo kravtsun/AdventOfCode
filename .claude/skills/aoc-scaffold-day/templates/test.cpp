@@ -50,7 +50,7 @@ void check_sample(const std::string &suffix, Star star) {
 
 template <class Star>
 void check_samples(const std::string &part, const std::string &suffix, Star star) {
-    std::set<std::string> suffixes{suffix};
+    std::set<std::string> suffixes{suffix + "_1"};
     const std::regex pattern{"example_(input|answer)" + suffix +
                              "(_[0-9]+)\\.txt"};
     for (const auto &entry : fs::directory_iterator{kDir}) {
@@ -73,7 +73,7 @@ TEST(Sample, Part1) {
 }
 
 TEST(Sample, Part2) {
-    check_samples("Part2", "2", solution::star2);
+    check_samples("Part2", "_star2", solution::star2);
 }
 
 template <class Star>

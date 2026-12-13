@@ -19,14 +19,14 @@ This skill **creates files on request**. It does not solve the puzzle. Leave `st
    After scaffolding, create an empty `<year>/solutionNN/input.txt` for the user's puzzle input. Never overwrite an existing `input.txt`.
 
 2. **Extract samples from the pasted statement** (your job; use the `create` tool, never shell redirection). Include every distinct example with an expected answer for the part being tested.
-   - **Star 1**: use `example_input.txt` and `example_answer.txt` for the first example, then `example_input_2.txt` and `example_answer_2.txt`, `example_input_3.txt` and `example_answer_3.txt`, and so on.
-   - **Star 2**: use `example_input2.txt` and `example_answer2.txt` for the first example, then `example_input2_2.txt` and `example_answer2_2.txt`, `example_input2_3.txt` and `example_answer2_3.txt`, and so on. Only create these when the user pastes part 2. If part 2 reuses a part 1 sample, still write its own copy.
-   - Input goes in **verbatim**: keep leading/trailing spaces, blank lines, `.`/`#` grids and end with a single trailing newline. Rendered markdown may have collapsed whitespace or code fences; strip fences only.
+   - **Star 1**: every example, including the first, gets an enumeration suffix: `example_input_1.txt` and `example_answer_1.txt`, then `example_input_2.txt` and `example_answer_2.txt`, and so on.
+   - **Star 2**: same scheme with a `_star2` marker: `example_input_star2_1.txt` and `example_answer_star2_1.txt`, then `example_input_star2_2.txt` and `example_answer_star2_2.txt`, and so on. Only create these when the user pastes part 2. If part 2 reuses a part 1 sample, still write its own copy.
+   - Task goes in **verbatim**: keep leading/trailing spaces, blank lines, `.`/`#` grids and end with a single trailing newline. Rendered markdown may have collapsed whitespace or code fences; strip fences only.
    - Answer file contains only the answer and a newline. Take the value the statement says the sample produces for *that part* (e.g. "...so the answer is **42**"). The test compares text, so strings and big numbers work.
    - Do not guess an ambiguous or unstated expected value. Ask the user when clarification is needed; keep the corresponding answer file absent so the test stays red with a "missing answer" message.
-   - If the statement contains no expected answer for a part, do not write its first answer file: the test must stay red with a "missing answer" message.
+   - If the statement contains no expected answer for a part, do not write its `_1` answer file: the test must stay red with a "missing answer" message.
 
-3. **Adapt the stub signatures only if the puzzle needs it** (`solution.h`): the `Input` type (default `std::vector<std::string>`) and `Answer` type (default `std::int64_t`; use `std::string` for text answers). Optionally fill `parse` for a trivial format. Do not implement `star1`/`star2`.
+3. **Adapt the stub signatures only if the puzzle needs it** (`solution.h`): the `Task` type (default `std::vector<std::string>`) and `Answer` type (default `std::int64_t`; use `std::string` for text answers). Optionally fill `parse` for a trivial format. Do not implement `star1`/`star2`.
 
 4. **Verify red**: build and run the tests; they must fail with "not implemented" (or "missing answer"), proving the harness works.
    ```bash
@@ -46,14 +46,14 @@ This skill **creates files on request**. It does not solve the puzzle. Leave `st
   solution.h            # parse / star1 / star2 (header-only, namespace solution)
   test.cpp              # Sample.Part1/Part2 (data-driven from example_* files) + Real.Part1/Part2 (input.txt)
    input.txt             # empty placeholder for the user's puzzle input
-  example_input.txt     # star 1 sample (step 2)
-  example_answer.txt
-   example_input_2.txt   # additional star 1 sample, when present
-   example_answer_2.txt
-  example_input2.txt    # star 2 sample, added when part 2 is pasted
-  example_answer2.txt
-   example_input2_2.txt  # additional star 2 sample, when present
-   example_answer2_2.txt
+  example_input_1.txt   # star 1 sample (step 2)
+  example_answer_1.txt
+  example_input_2.txt   # additional star 1 sample, when present
+  example_answer_2.txt
+  example_input_star2_1.txt   # star 2 sample, added when part 2 is pasted
+  example_answer_star2_1.txt
+  example_input_star2_2.txt   # additional star 2 sample, when present
+  example_answer_star2_2.txt
 ```
 
 `test.cpp` is generic and needs no edits when examples or part 2 arrive. Each part's test discovers its numbered pairs at runtime, logs every input filename, and runs all examples even if one fails or throws. A missing first sample, missing member of a numbered pair, empty answer file, or stub that throws fails the test (never skips). CTest shows logs from passing tests with `--verbose`.

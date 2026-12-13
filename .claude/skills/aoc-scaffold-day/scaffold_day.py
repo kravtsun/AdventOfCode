@@ -102,7 +102,7 @@ def cmd_new(args: argparse.Namespace) -> None:
     if gtest_added:
         print(f"added GoogleTest setup (option {GTEST_MARKER}) to {repo / 'CMakeLists.txt'}")
     print(f"test target (the only target): y{year}_{name}_test")
-    print("next: write example_input.txt/example_answer.txt (star 1) from the statement")
+    print("next: write example_input_1.txt/example_answer_1.txt (star 1) from the statement")
 
 
 def main() -> None:

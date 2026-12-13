@@ -9,7 +9,7 @@ namespace {
 constexpr int kDay = 3;
 
 template <class Star>
-void run(const char *name, Star star, const solution::Input &input) {
+void run(const char *name, Star star, const solution::Task &input) {
     try {
         std::cout << name << ": " << star(input) << std::endl;
     } catch (const std::exception &e) {

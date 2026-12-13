@@ -7,10 +7,10 @@
 
 namespace solution {
 
-using Input = std::vector<std::string>;
+using Task = std::vector<std::string>;
 using Answer = std::int64_t;
 
-inline Input parse(const std::vector<std::string> &lines) {
+inline Task parse(const std::vector<std::string> &lines) {
     return lines;
 }
 
@@ -35,7 +35,7 @@ static inline int solveSingle(const std::string &line) {
     throw std::logic_error("Should not get here");
 }
 
-inline Answer star1([[maybe_unused]] const Input &input) {
+inline Answer star1([[maybe_unused]] const Task &input) {
     int res = 0;
     for (auto line : input) {
         for (int len = 1; len <= line.size(); ++len) {
@@ -60,7 +60,7 @@ inline Answer star1([[maybe_unused]] const Input &input) {
     return res;
 }
 
-inline Answer star2([[maybe_unused]] const Input &input) {
+inline Answer star2([[maybe_unused]] const Task &input) {
     std::string bigLine;
     for (auto line : input) {
         bigLine += line;
