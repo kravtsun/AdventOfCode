@@ -60,14 +60,6 @@ static auto parseTwoNumbers(const std::string &s) {
     return std::make_pair(a, b);
 }
 
-static inline auto addPoints(pii a, pii b) {
-    return std::make_pair(a.first + b.first, a.second + b.second);
-}
-
-static inline auto subtractPoints(pii a, pii b) {
-    return std::make_pair(a.first - b.first, a.second - b.second);
-}
-
 static inline auto betweenPoints(pii a, pii b) {
     assert((a.first - b.first) % 2 == 0 && (a.second - b.second) % 2 == 0);
     return std::make_pair(std::midpoint(a.first, b.first), std::midpoint(a.second, b.second));
