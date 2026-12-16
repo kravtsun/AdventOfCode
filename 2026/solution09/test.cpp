@@ -74,9 +74,9 @@ void check_samples(const std::string &part, int star_no, Star star) {
     }
 }
 
-//TEST(Sample, Part1) {
-//    check_samples("Part1", 1, solution::star1);
-//}
+TEST(Sample, Part1) {
+    check_samples("Part1", 1, solution::star1);
+}
 
 TEST(Sample, Part2) {
     check_samples("Part2", 2, solution::star2);
@@ -90,9 +90,9 @@ void run_real(const char *part, Star star) {
     std::cout << "[ answer   ] " << part << ": " << to_text(star(input)) << std::endl;
 }
 
-//TEST(Real, Part1) {
-//    run_real("Part1", solution::star1);
-//}
+TEST(Real, Part1) {
+    run_real("Part1", solution::star1);
+}
 
 TEST(Real, Part2) {
     run_real("Part2", solution::star2);
