@@ -9,6 +9,7 @@ inline bool allDigits(const std::string &s) {
 }
 
 struct Processor {
+    virtual ~Processor() = default;
     virtual int64_t process(int64_t num) = 0;
 };
 
@@ -34,7 +35,7 @@ struct Appender : Processor {
 };
 
 struct Multiplier : Processor {
-    Multiplier(std::string s) : factor(factor) {
+    Multiplier(std::string s) {
         if (s.front() != '*') {
             throw std::invalid_argument("Multiplier must start with '*'");
         }
@@ -49,7 +50,7 @@ struct Multiplier : Processor {
 };
 
 struct Divider : Processor {
-    Divider(std::string s) : divisor(divisor) {
+    Divider(std::string s) {
         if (s.front() != '/') {
             throw std::invalid_argument("Divider must start with '/'");
         }
