@@ -41,15 +41,11 @@ inline Answer star1(const Input &fields) {
     for (const auto &field : fields) {
         const int n = field.size();
         const int m = field[0].size();
-        using pii = std::pair<int, int>;
         std::vector<pii> startPositions;
-        std::vector<pii> finishPositions;
         for (int i = 0; i < n; ++i) {
             for (int j = 0; j < m; ++j) {
                 if (field[i][j] == '@') {
                     startPositions.emplace_back(i, j);
-                } else if (field[i][j] == 'S') {
-                    finishPositions.emplace_back(i, j);
                 }
             }
         }
