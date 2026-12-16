@@ -6,13 +6,17 @@ using namespace std;
 
 namespace solution {
 
+inline bool allDigits(const std::string &s) {
+    return std::ranges::all_of(s, [](unsigned char c) { return std::isdigit(c); });
+}
+
 struct Processor {
     virtual int64_t process(int64_t num) = 0;
 };
 
 struct Appender : Processor {
     Appender(string s) {
-        if (!all_of(s.begin(), s.end(), ::isdigit)) {
+        if (!allDigits(s)) {
             throw invalid_argument("Appender can only append digits");
         }
         appendNum = stoll(s);
@@ -148,7 +152,7 @@ struct ProcessorFactory {
         } else if (s == "bksp") {
             return std::make_unique<Backspacer>(s);
         } else {
-            if (!std::all_of(s.begin(), s.end(), ::isdigit)) {
+            if (!allDigits(s)) {
                 throw std::invalid_argument("Appender can only append digits");
             }
             return std::make_unique<Appender>(s);
@@ -198,7 +202,7 @@ inline Answer solve(const Task &processors, const int maxOperations, const int64
             }
         }
     }
-    return accumulate(results.begin(), results.end(), 0LL);
+    return std::ranges::fold_left(results, 0LL, std::plus<>{});
 }
 
 inline Answer star1(const Task &processors) {
