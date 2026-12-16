@@ -19,22 +19,23 @@ This skill **creates files on request**. It does not solve the puzzle. Leave `st
    After scaffolding, create an empty `<year>/solutionNN/input.txt` for the user's puzzle input. Never overwrite an existing `input.txt`.
 
 2. **Extract samples from the pasted statement** (your job; use the `create` tool, never shell redirection). Include every distinct example with an expected answer for the part being tested.
-   - **Star 1**: every example, including the first, gets an enumeration suffix: `example_input_1.txt` and `example_answer_1.txt`, then `example_input_2.txt` and `example_answer_2.txt`, and so on.
-   - **Star 2**: same scheme with a `_star2` marker: `example_input_star2_1.txt` and `example_answer_star2_1.txt`, then `example_input_star2_2.txt` and `example_answer_star2_2.txt`, and so on. Only create these when the user pastes part 2. If part 2 reuses a part 1 sample, still write its own copy.
+   - Number each example independently for each star, starting at 1. Expected answers are always per-star: `example_answer_star1_1.txt`, `example_answer_star2_1.txt`, and so on.
+   - Reuse an input across stars with `example_input_N.txt` when the sample input is the same. If a star has a different input for that sample, use `example_input_starK_N.txt`; the test prefers this star-specific input and otherwise falls back to `example_input_N.txt`.
+   - Only create star 2 files when the user pastes part 2. If part 2 reuses a part 1 sample, reuse its shared input file and write a separate star 2 answer file.
    - Task goes in **verbatim**: keep leading/trailing spaces, blank lines, `.`/`#` grids and end with a single trailing newline. Rendered markdown may have collapsed whitespace or code fences; strip fences only.
    - Answer file contains only the answer and a newline. Take the value the statement says the sample produces for *that part* (e.g. "...so the answer is **42**"). The test compares text, so strings and big numbers work.
-   - Do not guess an ambiguous or unstated expected value. Ask the user when clarification is needed; keep the corresponding answer file absent so the test stays red with a "missing answer" message.
-   - If the statement contains no expected answer for a part, do not write its `_1` answer file: the test must stay red with a "missing answer" message.
+   - Do not guess an ambiguous or unstated expected value. Ask the user when clarification is needed and leave the corresponding answer file absent. If the sample is registered for testing, the missing answer fails that sample; otherwise it is not discovered until a per-star input or answer file exists.
+   - If the statement contains no expected answer for a part, do not register that example for that star. A numbered sample is checked when either its star-specific input or its per-star answer file exists; any registered sample missing its input or answer fails with a "missing" message.
 
 3. **Adapt the stub signatures only if the puzzle needs it** (`solution.h`): the `Task` type (default `std::vector<std::string>`) and `Answer` type (default `std::int64_t`; use `std::string` for text answers). Optionally fill `parse` for a trivial format. Do not implement `star1`/`star2`.
 
-4. **Verify red**: build and run the tests; they must fail with "not implemented" (or "missing answer"), proving the harness works.
+4. **Verify red**: build and run the tests; when at least one sample is registered, they must fail with "not implemented" (or "missing answer"), proving the harness works. With no registered samples and an empty `input.txt`, the tests may pass because there is no puzzle execution to check.
    ```bash
    cmake -B build -S . -DAOC_YEAR=<year> -DCMAKE_CXX_COMPILER=g++-14
    cmake --build build --target y<year>_solutionNN_test
    ctest --test-dir build -R '^y<year>_solutionNN\.' --verbose
    ```
-   Test names are `y<year>_solutionNN.Sample.Part1` and `...Part2`; each logs every example filename, including passing examples. Use a fresh build directory if the existing build was configured with another compiler. The generated test target uses C++23. The first configure downloads GoogleTest unless a system GTest is found; `-DAOC_BUILD_TESTS=OFF` skips tests entirely. CTest does not rebuild: rebuild the `_test` target before `ctest`.
+   Test names are `y<year>_solutionNN.Sample.Part1` and `...Part2`; each logs every discovered example input filename, including passing examples. The sample tests discover numbered per-star inputs/answers; if no sample files are registered for a star, that star's sample test has no examples to check. Use a fresh build directory if the existing build was configured with another compiler. The generated test target uses C++23. The first configure downloads GoogleTest unless a system GTest is found; `-DAOC_BUILD_TESTS=OFF` skips tests entirely. CTest does not rebuild: rebuild the `_test` target before `ctest`.
 
 5. Tell the user: files created, which parts have samples, test status (red as expected), and that the answers for the real puzzle input come from the `Real.Part1`/`Real.Part2` tests of the same test target (printed as `[ answer   ] PartN: ...`; skipped while `input.txt` is empty; the user supplies its contents). There is no separate executable.
 
@@ -45,22 +46,19 @@ This skill **creates files on request**. It does not solve the puzzle. Leave `st
   CMakeLists.txt        # <target>_test only (GoogleTest, gtest_discover_tests)
   solution.h            # parse / star1 / star2 (header-only, namespace solution)
   test.cpp              # Sample.Part1/Part2 (data-driven from example_* files) + Real.Part1/Part2 (input.txt)
-   input.txt             # empty placeholder for the user's puzzle input
-  example_input_1.txt   # star 1 sample (step 2)
-  example_answer_1.txt
-  example_input_2.txt   # additional star 1 sample, when present
-  example_answer_2.txt
-  example_input_star2_1.txt   # star 2 sample, added when part 2 is pasted
+  input.txt             # empty placeholder for the user's puzzle input
+  example_input_1.txt   # shared sample input, reused by either star
+  example_answer_star1_1.txt
   example_answer_star2_1.txt
-  example_input_star2_2.txt   # additional star 2 sample, when present
+  example_input_star2_2.txt   # optional star-specific input when it differs
   example_answer_star2_2.txt
 ```
 
-`test.cpp` is generic and needs no edits when examples or part 2 arrive. Each part's test discovers its numbered pairs at runtime, logs every input filename, and runs all examples even if one fails or throws. A missing first sample, missing member of a numbered pair, empty answer file, or stub that throws fails the test (never skips). CTest shows logs from passing tests with `--verbose`.
+`test.cpp` is generic and needs no edits when examples or part 2 arrive. Each part discovers sample numbers from the matching `example_input_starK_N.txt` and `example_answer_starK_N.txt` files, prefers a star-specific input, and falls back to the shared `example_input_N.txt`. It logs each discovered input and checks all discovered samples even if one fails or throws. A registered sample with a missing input or answer, an empty answer file, or a stub that throws fails the test. CTest shows logs from passing tests with `--verbose`.
 
 ## Adding part 2 later
 
-When the user pastes part 2 for an existing solution: do **not** run `new`. Only do step 2 for star 2 (and step 3 if signatures must change), then step 4 for `Part2`.
+When the user pastes part 2 for an existing solution: do **not** run `new`. Add a per-star answer file for each part 2 example, reuse an existing shared input when the sample is unchanged, and add `example_input_star2_N.txt` only when its input differs. Then do step 3 if signatures must change and step 4 for `Part2`.
 
 ## Notes
 
