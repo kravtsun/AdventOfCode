@@ -2,18 +2,16 @@
 
 #include <bits/stdc++.h>
 
-using namespace std;
-
 namespace solution {
 
 static constexpr int DI[] = {-1, +1, 0, 0};
 static constexpr int DJ[] = {0, 0, -1, +1};
 static constexpr int NDIR = 4;
 
-using Field = std::vector<string>;
+using Field = std::vector<std::string>;
 using Input = std::vector<Field>;
 using Answer = std::int64_t;
-using pii = pair<int, int>;
+using pii = std::pair<int, int>;
 
 static inline auto isGoodPoint(const Field &field, const pii &p) {
     const int n = field.size();
@@ -22,7 +20,7 @@ static inline auto isGoodPoint(const Field &field, const pii &p) {
 }
 
 inline Input parse(const std::vector<std::string> &lines) {
-    vector<Field> fields;
+    std::vector<Field> fields;
     Field nextField;
     for (const auto & l : lines) {
         if (l.empty()) {
@@ -43,9 +41,9 @@ inline Answer star1(const Input &fields) {
     for (const auto &field : fields) {
         const int n = field.size();
         const int m = field[0].size();
-        using pii = pair<int, int>;
-        vector<pii> startPositions;
-        vector<pii> finishPositions;
+        using pii = std::pair<int, int>;
+        std::vector<pii> startPositions;
+        std::vector<pii> finishPositions;
         for (int i = 0; i < n; ++i) {
             for (int j = 0; j < m; ++j) {
                 if (field[i][j] == '@') {
@@ -56,10 +54,10 @@ inline Answer star1(const Input &fields) {
             }
         }
         int thisFieldResult = 0;
-        vector<vector<int>> d(n, vector<int>(m, INT_MAX));
+        std::vector<std::vector<int>> d(n, std::vector<int>(m, INT_MAX));
 
         for (auto v : startPositions) {
-            queue<pii> q;
+            std::queue<pii> q;
             d[v.first][v.second] = 0;
             q.push(v);
             while (!q.empty()) {
@@ -96,7 +94,7 @@ inline Answer star2(const Input &fields) {
         const int n = field.size();
         const int m = field[0].size();
         if (n * m >= (1 << 16)) throw std::length_error("region too large for 16-bit cell encoding");
-        vector<uint16_t> start;
+        std::vector<uint16_t> start;
         int shelters = 0;
         for (int i = 0; i < n; ++i) {
             for (int j = 0; j < m; ++j) {
@@ -106,18 +104,18 @@ inline Answer star2(const Input &fields) {
         }
         if ((int)start.size() > shelters) throw std::logic_error("more robots than shelters");
 
-        const auto toKey = [](const vector<uint16_t> &cells) {
-            return string(reinterpret_cast<const char *>(cells.data()), cells.size() * sizeof(uint16_t));
+        const auto toKey = [](const std::vector<uint16_t> &cells) {
+            return std::string(reinterpret_cast<const char *>(cells.data()), cells.size() * sizeof(uint16_t));
         };
-        const auto allSafe = [&](const vector<uint16_t> &cells) {
+        const auto allSafe = [&](const std::vector<uint16_t> &cells) {
             return std::all_of(cells.begin(), cells.end(), [&](uint16_t c) { return field[c / m][c % m] == 'S'; });
         };
 
         // Admissible heuristic: one broadcast moves a robot by at most one tile, so
         // the farthest robot (ignoring other robots) needs at least that many steps.
-        vector<int> toShelter(n * m, INT_MAX);
+        std::vector<int> toShelter(n * m, INT_MAX);
         {
-            queue<int> bfs;
+            std::queue<int> bfs;
             for (int i = 0; i < n; ++i) {
                 for (int j = 0; j < m; ++j) {
                     if (field[i][j] == 'S') {
@@ -140,22 +138,22 @@ inline Answer star2(const Input &fields) {
                 }
             }
         }
-        const auto heuristic = [&](const vector<uint16_t> &cells) {
+        const auto heuristic = [&](const std::vector<uint16_t> &cells) {
             int h = 0;
             for (auto c : cells) h = std::max(h, toShelter[c]);
             return h;  // INT_MAX when some robot can never reach a shelter
         };
 
         std::sort(start.begin(), start.end());
-        unordered_map<string, int> dist;
+        std::unordered_map<std::string, int> dist;
         dist[toKey(start)] = 0;
         // A* with a bucket queue indexed by f = g + h (f never decreases: h is consistent).
         if (heuristic(start) == INT_MAX) throw std::logic_error("a robot cannot reach any shelter");
-        vector<vector<vector<uint16_t>>> buckets(heuristic(start) + 1);
+        std::vector<std::vector<std::vector<uint16_t>>> buckets(heuristic(start) + 1);
         buckets.back().push_back(start);
 
         int thisFieldResult = -1;
-        vector<char> occupied(n * m);
+        std::vector<char> occupied(n * m);
         for (size_t f = 0; f < buckets.size() && thisFieldResult < 0; ++f) {
             for (size_t idx = 0; idx < buckets[f].size() && thisFieldResult < 0; ++idx) {
                 // Copy: pushing into buckets below may reallocate and invalidate a reference.
