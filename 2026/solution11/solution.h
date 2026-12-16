@@ -88,8 +88,7 @@ inline Answer star2(const Input &lines) {
 
     vector<pii> intervals;
     intervals.emplace_back(2026, 2026);
-    int i = 0;
-    for (const auto & l : std::ranges::reverse_view(lines)) {
+    for (const auto & l : lines | std::views::reverse) {
         istringstream is{l};
         string tmp;
         is >> tmp;
@@ -209,24 +208,12 @@ inline Answer star2(const Input &lines) {
         }
         intervals = newNewIntervals;
         if (intervals.size() > 500'000'000) {
-            std::abort();
+            throw std::length_error("interval set grew beyond the memory budget");
         }
-
-//        int64_t res = 0;
-//        for (const auto &interval : intervals) {
-//            res += interval.second - interval.first + 1;
-//        }
-//        std::cout << res << std::endl;
-//        std::cout << (i++) << ": " << intervals.size() << std::endl;
     }
 
-    int64_t res = 0;
-    for (const auto &interval : intervals) {
-        res += interval.second - interval.first + 1;
-    }
-
-    // 92605833650336: too low
-    return res;
+    const auto intervalLength = [](const pii &interval) { return interval.second - interval.first + 1; };
+    return std::ranges::fold_left(intervals | std::views::transform(intervalLength), int64_t{0}, std::plus<>{});
 }
 
 } // namespace solution
