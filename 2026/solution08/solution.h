@@ -2,44 +2,42 @@
 
 #include <bits/stdc++.h>
 
-using namespace std;
-
 namespace solution {
 
 using Answer = std::string;
 
 struct Task {
-    string seed;
+    std::string seed;
     int64_t start, length;
 };
 
 inline Task parse(const std::vector<std::string> &lines) {
-    istringstream is{lines[0]};
-    string tmp;
+    std::istringstream is{lines[0]};
+    std::string tmp;
     is >> tmp;
     assert(tmp == "Seed:");
     is >> tmp;
     auto seed = tmp;
 
-    istringstream is1{lines[1]};
+    std::istringstream is1{lines[1]};
     is1 >> tmp;
     assert(tmp == "Password");
     is1 >> tmp;
     assert(tmp == "start:");
     is1 >> tmp;
-    auto start = stoi(tmp);
+    auto start = std::stoi(tmp);
 
-    istringstream is2{lines[2]};
+    std::istringstream is2{lines[2]};
     is2 >> tmp;
     assert(tmp == "Password");
     is2 >> tmp;
     assert(tmp == "length:");
     is2 >> tmp;
-    auto length = stoi(tmp);
+    auto length = std::stoi(tmp);
     return Task{seed, start, length};
 }
 
-inline string solve(Task input) {
+inline std::string solve(Task input) {
     // indexes: 0-based
     // steps: 1-based
     input.start--;
@@ -52,15 +50,15 @@ inline string solve(Task input) {
 
     // i * (i + 1) > (neededLength - input.seed.size()) * 2 >= lenSqrt^2
 
-    int64_t lenSqrt = (int64_t)sqrt((neededLength - input.seed.size()) * 2);
-    lenSqrt = max(lenSqrt - 100, (int64_t)1);
+    int64_t lenSqrt = (int64_t)std::sqrt((neededLength - input.seed.size()) * 2);
+    lenSqrt = std::max(lenSqrt - 100, (int64_t)1);
     assert(lenSqrt * (lenSqrt + 1) / 2 + input.seed.size() < neededLength);
     while (lenSqrt * (lenSqrt + 1) / 2 + input.seed.size() < neededLength) lenSqrt++;
 
     const auto lastStep = lenSqrt;
     const auto lastLength = lengthForStep(lastStep);
 
-    string res;
+    std::string res;
     for (int i = 0; i < input.length; ++i) {
         int64_t pos = input.start + i;
         for (int64_t step = lastStep, length = lastLength; pos >= input.seed.length(); ) {
@@ -82,15 +80,6 @@ inline string solve(Task input) {
 }
 
 inline Answer star1(const Task &input) {
-//    auto s = input.seed;
-//    int i = 0;
-//    while (s.size() < input.start + input.length) {
-//        auto append = s.substr(i, i + 1);
-//        std::reverse(append.begin(), append.end());
-//        s += append;
-//        i++;
-//    }
-//    return s.substr(input.start - 1, input.length);
     return solve(input);
 }
 
