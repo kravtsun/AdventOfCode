@@ -113,12 +113,9 @@ static inline auto fillSimpleTraces(Input field) {
                         continue;
                     }
 
-                    if (!symbolToTrace.count(neighborTrace)) {
-                        cout << field.size() << " x " << field[0].size() << endl;
-                        cout << n << " x " << m << endl;
-                        throw std::logic_error("Unknown symbol: " + to_string((int) neighborTrace) +
-                                               ": " + to_string(p.first) +
-                                               "," + to_string(p.second));
+                    if (!symbolToTrace.contains(neighborTrace)) {
+                        throw std::logic_error(std::format("Unknown symbol {} at {},{} in a {}x{} field",
+                                                           static_cast<int>(neighborTrace), p.first, p.second, n, m));
                     }
                     auto trace = symbolToTrace.at(neighborTrace);
                     auto dirToCurrent = reverseDir(k);
@@ -255,7 +252,7 @@ static inline bool repair(Input &field, int totalTraces) {
 inline Answer star2(Input field) {
     int totalTraces = 0;
     for (const auto &row : field) {
-        totalTraces += std::count_if(row.begin(), row.end(), [](char c) { return c != '#'; });
+        totalTraces += std::ranges::count_if(row, [](char c) { return c != '#'; });
     }
     if (!repair(field, totalTraces)) {
         throw std::logic_error("cycle not found");
