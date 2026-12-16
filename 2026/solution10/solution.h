@@ -85,82 +85,122 @@ inline Answer star1(const Input &fields) {
     return allFieldsResult;
 }
 
+// Broadcast mode: one instruction moves every robot of the region that can move.
+// Robots never share a tile, so a robot blocked by another robot stays put; a
+// column of robots moving the same way advances together (the front one first).
+// Robots are interchangeable, so a state is the sorted list of their cells.
 inline Answer star2(const Input &fields) {
     int64_t allFieldsResult = 1;
-
-    auto positionsToState = [](const vector<pii> &positions) {
-        string state;
-        for (auto p : positions) {
-            state += (char)(p.first);
-            state += (char)(p.second);
-        }
-        return state;
-    };
-
-    auto stateToPositions = [](const string &state) {
-        assert(state.size() % 2 == 0);
-        vector<pii> positions;
-        for (int i = 0; i < state.size(); i += 2) {
-            pii p{(int)state[i], (int)state[i + 1]};
-            positions.push_back(p);
-        }
-        return positions;
-    };
 
     for (const auto &field : fields) {
         const int n = field.size();
         const int m = field[0].size();
-        assert(n < 256 && m < 256);
-        using pii = pair<int, int>;
-        vector<pii> startPositions;
-        vector<pii> finishPositions;
+        if (n * m >= (1 << 16)) throw std::length_error("region too large for 16-bit cell encoding");
+        vector<uint16_t> start;
+        int shelters = 0;
         for (int i = 0; i < n; ++i) {
             for (int j = 0; j < m; ++j) {
-                if (field[i][j] == '@') {
-                    startPositions.emplace_back(i, j);
-                } else if (field[i][j] == 'S') {
-                    finishPositions.emplace_back(i, j);
+                if (field[i][j] == '@') start.push_back(static_cast<uint16_t>(i * m + j));
+                if (field[i][j] == 'S') ++shelters;
+            }
+        }
+        if ((int)start.size() > shelters) throw std::logic_error("more robots than shelters");
+
+        const auto toKey = [](const vector<uint16_t> &cells) {
+            return string(reinterpret_cast<const char *>(cells.data()), cells.size() * sizeof(uint16_t));
+        };
+        const auto allSafe = [&](const vector<uint16_t> &cells) {
+            return std::all_of(cells.begin(), cells.end(), [&](uint16_t c) { return field[c / m][c % m] == 'S'; });
+        };
+
+        // Admissible heuristic: one broadcast moves a robot by at most one tile, so
+        // the farthest robot (ignoring other robots) needs at least that many steps.
+        vector<int> toShelter(n * m, INT_MAX);
+        {
+            queue<int> bfs;
+            for (int i = 0; i < n; ++i) {
+                for (int j = 0; j < m; ++j) {
+                    if (field[i][j] == 'S') {
+                        toShelter[i * m + j] = 0;
+                        bfs.push(i * m + j);
+                    }
+                }
+            }
+            while (!bfs.empty()) {
+                const int c = bfs.front();
+                bfs.pop();
+                for (int k = 0; k < NDIR; ++k) {
+                    const pii to{c / m + DI[k], c % m + DJ[k]};
+                    if (!isGoodPoint(field, to)) continue;
+                    const int next = to.first * m + to.second;
+                    if (toShelter[next] == INT_MAX) {
+                        toShelter[next] = toShelter[c] + 1;
+                        bfs.push(next);
+                    }
                 }
             }
         }
+        const auto heuristic = [&](const vector<uint16_t> &cells) {
+            int h = 0;
+            for (auto c : cells) h = std::max(h, toShelter[c]);
+            return h;  // INT_MAX when some robot can never reach a shelter
+        };
 
-        auto startState = positionsToState(startPositions);
-        unordered_map<string, int> d;
-        d[startState] = 0;
+        std::sort(start.begin(), start.end());
+        unordered_map<string, int> dist;
+        dist[toKey(start)] = 0;
+        // A* with a bucket queue indexed by f = g + h (f never decreases: h is consistent).
+        if (heuristic(start) == INT_MAX) throw std::logic_error("a robot cannot reach any shelter");
+        vector<vector<vector<uint16_t>>> buckets(heuristic(start) + 1);
+        buckets.back().push_back(start);
 
-        queue<string> q;
-        q.push(startState);
-
-        int thisFieldResult = 0;
-
-        while (!q.empty()) {
-            auto vState = q.front();
-            q.pop();
-            auto vpositions = stateToPositions(vState);
-            if (std::all_of(vpositions.begin(), vpositions.end(), [&field](pii p) {
-                return field[p.first][p.second] == 'S';
-            })) {
-                allFieldsResult *= d[vState];
-                break;
-            }
-            for (int k = 0; k < NDIR; ++k) {
-                auto toPositions = vpositions;
-                bool allAreShelters = true;
-                for (auto &p : toPositions) {
-                    if (field[p.first][p.second] == 'S') continue;
-                    pii newP{p.first + DI[k], p.second + DJ[k]};
-                    if (!isGoodPoint(field, newP)) continue;
-                    p = newP;
-                    allAreShelters = allAreShelters && field[p.first][p.second] == 'S';
+        int thisFieldResult = -1;
+        vector<char> occupied(n * m);
+        for (size_t f = 0; f < buckets.size() && thisFieldResult < 0; ++f) {
+            for (size_t idx = 0; idx < buckets[f].size() && thisFieldResult < 0; ++idx) {
+                // Copy: pushing into buckets below may reallocate and invalidate a reference.
+                const auto cells = buckets[f][idx];
+                const int d = dist[toKey(cells)];
+                if (d + heuristic(cells) != (int)f) continue;  // stale entry
+                if (allSafe(cells)) {
+                    thisFieldResult = d;
+                    break;
                 }
-
-                auto toState = positionsToState(toPositions);
-                if (!d.count(toState)) {
-                    d[toState] = d[vState] + 1;
-                    q.push(toState);
+                for (int k = 0; k < NDIR; ++k) {
+                    // Robots furthest along direction k go first so that a robot can
+                    // step into the tile its neighbour has just left.
+                    auto order = cells;
+                    std::sort(order.begin(), order.end(), [&](uint16_t a, uint16_t b) {
+                        const int pa = (a / m) * DI[k] + (a % m) * DJ[k];
+                        const int pb = (b / m) * DI[k] + (b % m) * DJ[k];
+                        return pa > pb;
+                    });
+                    for (auto c : order) occupied[c] = 1;
+                    for (auto &c : order) {
+                        const pii to{c / m + DI[k], c % m + DJ[k]};
+                        if (!isGoodPoint(field, to)) continue;
+                        const auto next = static_cast<uint16_t>(to.first * m + to.second);
+                        if (occupied[next]) continue;
+                        occupied[c] = 0;
+                        occupied[next] = 1;
+                        c = next;
+                    }
+                    for (auto c : order) occupied[c] = 0;
+                    std::sort(order.begin(), order.end());
+                    const auto key = toKey(order);
+                    const auto it = dist.find(key);
+                    if (it != dist.end() && it->second <= d + 1) continue;
+                    dist[key] = d + 1;
+                    const int h = heuristic(order);
+                    if (h == INT_MAX) continue;  // robots never leave their component, so this is a dead state
+                    const size_t nf = d + 1 + h;
+                    if (nf >= buckets.size()) buckets.resize(nf + 1);
+                    buckets[nf].push_back(std::move(order));
                 }
             }
         }
+        if (thisFieldResult < 0) throw std::logic_error("region has no solution");
+        allFieldsResult *= thisFieldResult;
     }
     return allFieldsResult;
 }
