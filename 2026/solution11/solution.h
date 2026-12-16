@@ -100,21 +100,17 @@ inline Answer star2(const Input &lines) {
         is >> tmp;
         auto bs = tmp;
 
-        Lambda operation, reverseOperation;
+        Lambda reverseOperation;
         if (op == "-") {
             assert(bs == "acc");
             auto a = std::stoll(as);
-            operation = [a](int64_t acc) {
+            reverseOperation = [a](int64_t acc) {
                 return a - acc;
             };
-            reverseOperation = operation;
         } else {
             assert(op == "+");
             assert(as == "acc");
             auto b = std::stoll(bs);
-            operation = [b](int64_t acc) {
-                return acc + b;
-            };
             reverseOperation = [b](int64_t acc) {
                 return acc - b;
             };
