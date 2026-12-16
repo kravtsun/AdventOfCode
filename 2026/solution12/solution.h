@@ -50,11 +50,6 @@ inline Input parse(const std::vector<std::string> &lines) {
 // TDLR
 static constexpr int NDIR = 4;
 enum {UP = 0, DOWN, LEFT, RIGHT};
-static constexpr int oppositeDir(int dir) { return (dir / 2) * 2 + (1 - dir % 2); }
-static_assert(oppositeDir(UP) == DOWN);
-static_assert(oppositeDir(DOWN) == UP);
-static_assert(oppositeDir(LEFT) == RIGHT);
-static_assert(oppositeDir(RIGHT) == LEFT);
 static constexpr int DI[NDIR] = {-1, +1, 0, 0};
 static constexpr int DJ[NDIR] = {0, 0, -1, +1};
 
@@ -187,7 +182,6 @@ inline Answer star1(const Input &rooms) {
                 for (int jSubroom = 0; jSubroom < n; ++jSubroom) {
                     const auto &subroomName = fieldRecursive[iSubroom][jSubroom];
                     const auto subroomIndex = nameToRoomIndex.at(subroomName);
-                    const Room &subroom = rooms[subroomIndex];
                     const Node &subNode = nodes[subroomIndex];
 
                     for (int ip1 = 0; ip1 < subNode.ports.size(); ++ip1) {
