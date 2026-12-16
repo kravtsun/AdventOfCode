@@ -26,7 +26,7 @@ inline Input parse(const std::vector<std::string> &lines) {
     Field nextField;
     for (const auto & l : lines) {
         if (l.empty()) {
-            fields.push_back(nextField);
+            if (!nextField.empty()) fields.push_back(nextField);
             nextField.clear();
         } else {
             nextField.push_back(l);
