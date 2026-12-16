@@ -33,9 +33,7 @@ std::string to_text(const solution::Answer &answer) {
 }
 
 template <class Star>
-void check_sample(const std::string &suffix, Star star) {
-    const auto input_path = kDir / ("example_input" + suffix + ".txt");
-    const auto answer_path = kDir / ("example_answer" + suffix + ".txt");
+void check_sample(const fs::path &input_path, const fs::path &answer_path, Star star) {
     ASSERT_TRUE(fs::exists(input_path)) << "missing sample input: " << input_path;
     ASSERT_TRUE(fs::exists(answer_path)) << "missing expected answer: " << answer_path;
 
@@ -48,31 +46,37 @@ void check_sample(const std::string &suffix, Star star) {
 }
 
 template <class Star>
-void check_samples(const std::string &part, const std::string &suffix, Star star) {
-    std::set<std::string> suffixes{suffix};
-    const std::regex pattern{"example_(input|answer)" + suffix +
-                             "(_[0-9]+)\\.txt"};
+void check_samples(const std::string &part, int star_no, Star star) {
+    std::set<int> indices;
+    const std::regex pattern{"example_(input|answer)_star" +
+                             std::to_string(star_no) + "_([0-9]+)\\.txt"};
     for (const auto &entry : fs::directory_iterator{kDir}) {
         std::smatch match;
         const auto name = entry.path().filename().string();
         if (std::regex_match(name, match, pattern)) {
-            suffixes.insert(suffix + match[2].str());
+            indices.insert(std::stoi(match[2].str()));
         }
     }
-    for (const auto &sample_suffix : suffixes) {
-        const auto input_name = "example_input" + sample_suffix + ".txt";
-        std::cout << "[ sample   ] " << part << ": " << input_name << std::endl;
-        SCOPED_TRACE(input_name);
-        EXPECT_NO_THROW(check_sample(sample_suffix, star));
+    for (const int index : indices) {
+        const auto n = std::to_string(index);
+        const auto answer_path =
+            kDir / ("example_answer_star" + std::to_string(star_no) + "_" + n + ".txt");
+        auto input_path =
+            kDir / ("example_input_star" + std::to_string(star_no) + "_" + n + ".txt");
+        if (!fs::exists(input_path)) input_path = kDir / ("example_input_" + n + ".txt");
+        std::cout << "[ sample   ] " << part << ": " << input_path.filename().string()
+                  << std::endl;
+        SCOPED_TRACE(input_path.filename().string());
+        EXPECT_NO_THROW(check_sample(input_path, answer_path, star));
     }
 }
 
 TEST(Sample, Part1) {
-    check_samples("Part1", "", solution::star1);
+    check_samples("Part1", 1, solution::star1);
 }
 
 TEST(Sample, Part2) {
-    check_samples("Part2", "2", solution::star2);
+    check_samples("Part2", 2, solution::star2);
 }
 
 } // namespace
