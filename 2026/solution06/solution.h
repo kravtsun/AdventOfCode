@@ -2,18 +2,16 @@
 
 #include <bits/stdc++.h>
 
-using namespace std;
-
 namespace solution {
 using Graph = std::map<int, std::vector<int>>;
 using Answer = std::int64_t;
-using pii = pair<int, int>;
+using pii = std::pair<int, int>;
 
 inline Graph parse(const std::vector<std::string> &lines) {
     Graph graph;
     for (auto line : lines) {
         for (auto &c : line) {
-            if (!isdigit(c)) {
+            if (!std::isdigit(c)) {
                 c = ' ';
             }
         }
@@ -30,7 +28,7 @@ inline Graph parse(const std::vector<std::string> &lines) {
 }
 
 static const auto BFS(const Graph &graph, int start) {
-    map<int, int> distance;
+    std::map<int, int> distance;
     std::queue<int> q;
     q.push(start);
     distance[start] = 0;
@@ -48,7 +46,7 @@ static const auto BFS(const Graph &graph, int start) {
 };
 
 static inline auto findCorners(const Graph &graph) {
-    vector<int> corners;
+    std::vector<int> corners;
     for (const auto &[i, neighbors] : graph) {
         if (neighbors.size() == 2) {
             corners.push_back(i);
@@ -59,13 +57,13 @@ static inline auto findCorners(const Graph &graph) {
 
 inline auto star1(const Graph &graph) {
     auto corners = findCorners(graph);
-    vector<map<int, int>> cornerToDistances;
+    std::vector<std::map<int, int>> cornerToDistances;
     for (auto corner : corners) {
         cornerToDistances.push_back(BFS(graph, corner));
     }
 
     for (const auto &[i, _] : graph) {
-        set<int> distanceToCorners;
+        std::set<int> distanceToCorners;
         for (const auto &distances : cornerToDistances) {
             distanceToCorners.insert(distances.at(i));
         }
@@ -79,18 +77,18 @@ inline auto star1(const Graph &graph) {
 inline auto star2(const Graph &graph) {
     // The sample uses its own anchor positions and queries light 7 instead of 2026.
     const bool isSample = graph.count(2026) == 0;
-    const array<pii, 3> anchorTargets = isSample ? array<pii, 3>{pii{11, 20}, pii{10, 22}, pii{12, 20}}
-                                                 : array<pii, 3>{pii{47, 30}, pii{29, 59}, pii{56, 35}};
+    const std::array<pii, 3> anchorTargets = isSample ? std::array<pii, 3>{pii{11, 20}, pii{10, 22}, pii{12, 20}}
+                                                 : std::array<pii, 3>{pii{47, 30}, pii{29, 59}, pii{56, 35}};
     const int query = isSample ? 7 : 2026;
 
-    const int side = llround(sqrt((double)graph.size()));
+    const int side = std::llround(std::sqrt((double)graph.size()));
     assert(side * side == (int)graph.size());
 
     // Corners are the only lights with two wires; take one as the origin and its two neighbouring corners as axes.
     const auto corners = findCorners(graph);
     const int origin = corners.front();
     const auto dOrigin = BFS(graph, origin);
-    vector<int> axisCorners;
+    std::vector<int> axisCorners;
     for (int c : corners) {
         if (dOrigin.at(c) == side - 1) axisCorners.push_back(c);
     }
@@ -106,23 +104,23 @@ inline auto star2(const Graph &graph) {
     };
 
     // Affine map target = M * grid + t fixed by the three anchors, solved by Cramer's rule.
-    const array<pii, 3> anchorGrid = {gridCoordinates(1), gridCoordinates(2), gridCoordinates(3)};
+    const std::array<pii, 3> anchorGrid = {gridCoordinates(1), gridCoordinates(2), gridCoordinates(3)};
     using Num = long double;
-    const auto det3 = [&](const array<array<Num, 3>, 3> &m) {
+    const auto det3 = [&](const std::array<std::array<Num, 3>, 3> &m) {
         return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
                m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
                m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
     };
-    array<array<Num, 3>, 3> system{};
+    std::array<std::array<Num, 3>, 3> system{};
     for (int i = 0; i < 3; ++i) system[i] = {(Num)anchorGrid[i].first, (Num)anchorGrid[i].second, 1};
     const Num det = det3(system);
-    if (abs(det) < 1e-9L) throw std::logic_error("Anchor lights are collinear");
+    if (std::abs(det) < 1e-9L) throw std::logic_error("Anchor lights are collinear");
 
     const auto point = gridCoordinates(query);
-    array<Num, 2> result{};
+    std::array<Num, 2> result{};
     for (int coord = 0; coord < 2; ++coord) {
         // Coefficients (a, b, c) of target_coord = a * x + b * y + c.
-        array<Num, 3> coefficients{};
+        std::array<Num, 3> coefficients{};
         for (int col = 0; col < 3; ++col) {
             auto m = system;
             for (int i = 0; i < 3; ++i) m[i][col] = coord == 0 ? anchorTargets[i].first : anchorTargets[i].second;
@@ -130,7 +128,7 @@ inline auto star2(const Graph &graph) {
         }
         result[coord] = coefficients[0] * point.first + coefficients[1] * point.second + coefficients[2];
     }
-    return to_string(llround(result[0])) + "," + to_string(llround(result[1]));
+    return std::to_string(std::llround(result[0])) + "," + std::to_string(std::llround(result[1]));
 }
 
 } // namespace solution
