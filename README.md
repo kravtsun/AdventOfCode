@@ -51,7 +51,7 @@ Solutions can be build into the folder `build` by command `cmake -B build -S .`
 
 The 2026 solutions live on branch `akravtsun/2026`: `git clone <repo> && git checkout akravtsun/2026`.
 
-Requirements: GCC 14 or newer (day 07 uses C++23 deducing this, `this auto& self`; on Ubuntu `sudo apt install g++-14`) and CMake 3.16+. GoogleTest is used from the system if installed, otherwise fetched with FetchContent (network needed on the first configure).
+Requirements: GCC 14 or newer (day 07 uses C++23 deducing this, `this auto& self`; on Ubuntu `sudo apt install g++-14`) and CMake 3.20+ (needed for C++23 mode). GoogleTest is used from the system if installed, otherwise fetched with FetchContent (network needed on the first configure).
 
 Build all C++ days and run their tests:
 
