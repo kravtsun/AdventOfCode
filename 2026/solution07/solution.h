@@ -98,6 +98,7 @@ inline Answer star1(const Task &instructions) {
                 throw std::logic_error("Unknown instruction type");
             }
         }
+        throw std::logic_error("No instructions for " + name);
     };
     auto shovel = DFS("SHOVEL");
     return std::to_string((int)shovel.first) + "," + std::to_string((int)shovel.second);
