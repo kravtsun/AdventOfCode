@@ -2,12 +2,10 @@
 
 #include <bits/stdc++.h>
 
-using namespace std;
-
 namespace solution {
 
-using pii = pair<int64_t, int64_t>;
-using vpii = vector<pii>;
+using pii = std::pair<int64_t, int64_t>;
+using vpii = std::vector<pii>;
 using Field = std::vector<std::string>;
 using Answer = std::int64_t;
 struct Room {
@@ -27,8 +25,8 @@ inline Input parse(const std::vector<std::string> &lines) {
         return field;
     };
     for (size_t i = 0; i < lines.size(); ++i) {
-        istringstream is{lines[i]};
-        string tmp;
+        std::istringstream is{lines[i]};
+        std::string tmp;
         is >> tmp;
         assert(tmp == "Room");
         is >> tmp;
@@ -60,7 +58,7 @@ static_assert(oppositeDir(RIGHT) == LEFT);
 static constexpr int DI[NDIR] = {-1, +1, 0, 0};
 static constexpr int DJ[NDIR] = {0, 0, -1, +1};
 
-static bool isGoodPoint(const Field &field, const pair<int, int> &p) {
+static bool isGoodPoint(const Field &field, const std::pair<int, int> &p) {
     return p.first >= 0 && p.second >= 0 &&
         p.first < field.size() && p.second < field[0].size() &&
         field[p.first][p.second] != '#';
@@ -79,11 +77,11 @@ static auto portsAndDistances(const Field &fieldMundane) {
 
     const auto P = ports.size();
     // port to port distance
-    vector<vector<int64_t>> portsDistance(P, vector<int64_t>(P, LLONG_MAX));
+    std::vector<std::vector<int64_t>> portsDistance(P, std::vector<int64_t>(P, LLONG_MAX));
     for (int i = 0; i < P; ++i) {
-        queue<pii> q;
+        std::queue<pii> q;
         q.push(ports[i]);
-        vector<vector<int64_t>> d(n, vector<int64_t>(n, LLONG_MAX));
+        std::vector<std::vector<int64_t>> d(n, std::vector<int64_t>(n, LLONG_MAX));
         d[ports[i].first][ports[i].second] = 0;
 
         while (!q.empty()) {
@@ -102,12 +100,12 @@ static auto portsAndDistances(const Field &fieldMundane) {
             portsDistance[i][j] = d[ports[j].first][ports[j].second];
         }
     }
-    return make_tuple(ports, portsDistance);
+    return std::make_tuple(ports, portsDistance);
 }
 
 inline Answer star1(const Input &rooms) {
     const int n = rooms.front().fieldMundane.size();
-    map<char, size_t> nameToRoomIndex;
+    std::map<char, size_t> nameToRoomIndex;
 
     for (size_t r = 0; r < rooms.size(); ++r) {
         nameToRoomIndex[rooms[r].name] = r;
@@ -115,10 +113,10 @@ inline Answer star1(const Input &rooms) {
 
     struct Node {
         vpii ports;
-        vector<vector<int64_t>> portsDistance; // ports.size() x ports.size()
+        std::vector<std::vector<int64_t>> portsDistance; // ports.size() x ports.size()
     };
 
-    vector<Node> nodes(rooms.size());
+    std::vector<Node> nodes(rooms.size());
     for (int r = 0; r < rooms.size(); ++r) {
         auto [portsVector, portsDistance] = portsAndDistances(rooms[r].fieldMundane);
         assert(portsDistance.size() == portsVector.size() && portsDistance[0].size() == portsVector.size());
@@ -158,7 +156,7 @@ inline Answer star1(const Input &rooms) {
                 const auto &p2 = ports[ip2];
                 if (portToDir(fieldSize, p2) != RIGHT) continue;
                 if (nodes[r].portsDistance[ip1][ip2] != LLONG_MAX) {
-                    res = min(res, nodes[r].portsDistance[ip1][ip2]);
+                    res = std::min(res, nodes[r].portsDistance[ip1][ip2]);
                 }
             }
         }
@@ -169,7 +167,7 @@ inline Answer star1(const Input &rooms) {
 
     int64_t fieldSize = n;
     for (int level = 0; level < 9; ++level) {
-        vector<Node> newNodes(rooms.size());
+        std::vector<Node> newNodes(rooms.size());
 
         const int64_t newFieldSize = fieldSize * n;
         const auto isNewPort = [newFieldSize](Index p) {
@@ -178,14 +176,13 @@ inline Answer star1(const Input &rooms) {
         };
 
         const auto portIndex = [fieldSize](int iSubroom, int jSubroom, const pii &p) -> Index {
-//            return (iSubroom * fieldSize + p.first) * newFieldSize + (jSubroom * fieldSize + p.second);
             return {iSubroom * fieldSize + p.first, jSubroom * fieldSize + p.second};
         };
 
         for (int r = 0; r < rooms.size(); ++r) {
             const auto &fieldRecursive = rooms[r].fieldRecursive;
             assert(rooms[r].fieldRecursive.size() == n && rooms[r].fieldRecursive[0].size() == n);
-            map<Index, vector<pair<Index, int64_t>>> g;
+            std::map<Index, std::vector<std::pair<Index, int64_t>>> g;
             for (int iSubroom = 0; iSubroom < n; ++iSubroom) {
                 for (int jSubroom = 0; jSubroom < n; ++jSubroom) {
                     const auto &subroomName = fieldRecursive[iSubroom][jSubroom];
@@ -221,7 +218,7 @@ inline Answer star1(const Input &rooms) {
                 }
             }
 
-            vector<Index> newPorts;
+            std::vector<Index> newPorts;
 
             for (const auto &[from, tos] : g) {
                 assert(!tos.empty());
@@ -229,16 +226,13 @@ inline Answer star1(const Input &rooms) {
                     newPorts.push_back(from);
                 }
             }
-            vector<vector<int64_t>> newPortsDistance(newPorts.size(), vector<int64_t>(newPorts.size(), LLONG_MAX));
+            std::vector<std::vector<int64_t>> newPortsDistance(newPorts.size(), std::vector<int64_t>(newPorts.size(), LLONG_MAX));
 
             for (int p1 = 0; p1 < newPorts.size(); ++p1) {
-//                const auto &[p1i, p1j] = newPorts[p1];
-//                assert(isNewPort(p1i, p1j));
-//                const auto p1Index = p1i * newFieldSize + p1j;
                 const auto p1Index = newPorts[p1];
-                map<Index, int64_t> d;
+                std::map<Index, int64_t> d;
                 d[p1Index] = 0;
-                set<pair<int64_t, Index>> q; // distance, node
+                std::set<std::pair<int64_t, Index>> q; // distance, node
                 q.emplace(0, p1Index);
 
                 while (!q.empty()) {
@@ -248,7 +242,7 @@ inline Answer star1(const Input &rooms) {
                     if (g.count(v)) {
                         for (auto [to, toDistance] : g[v]) {
                             if (d.count(to) == 0 || d[v] + toDistance < d[to]) {
-                                q.erase(make_pair(d[to], to));
+                                q.erase(std::make_pair(d[to], to));
                                 d[to] = d[v] + toDistance;
                                 q.emplace(d[to], to);
                             }
@@ -256,7 +250,6 @@ inline Answer star1(const Input &rooms) {
                     }
                 }
                 for (int p2 = 0; p2 < newPorts.size(); ++p2) {
-//                    const auto [iTo, jTo] = newPorts[p2];
                     const auto toIndex = newPorts[p2];
                     if (d.count(toIndex)) {
                         newPortsDistance[p1][p2] = d.at(toIndex);
