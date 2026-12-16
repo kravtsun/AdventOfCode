@@ -2,8 +2,6 @@
 
 #include <bits/stdc++.h>
 
-using namespace std;
-
 namespace solution {
 
 inline bool allDigits(const std::string &s) {
@@ -15,19 +13,19 @@ struct Processor {
 };
 
 struct Appender : Processor {
-    Appender(string s) {
+    Appender(std::string s) {
         if (!allDigits(s)) {
-            throw invalid_argument("Appender can only append digits");
+            throw std::invalid_argument("Appender can only append digits");
         }
-        appendNum = stoll(s);
+        appendNum = std::stoll(s);
     }
 
     int64_t process(int64_t num) override {
         if (num == 0) {
             return appendNum;
         } else {
-            auto resString = to_string(num) + to_string(appendNum);
-            auto res = stoll(resString);
+            auto resString = std::to_string(num) + std::to_string(appendNum);
+            auto res = std::stoll(resString);
             return res;
         }
     }
@@ -36,11 +34,11 @@ struct Appender : Processor {
 };
 
 struct Multiplier : Processor {
-    Multiplier(string s) : factor(factor) {
+    Multiplier(std::string s) : factor(factor) {
         if (s.front() != '*') {
-            throw invalid_argument("Multiplier must start with '*'");
+            throw std::invalid_argument("Multiplier must start with '*'");
         }
-        factor = stoll(s.substr(1));
+        factor = std::stoll(s.substr(1));
     }
 
     int64_t process(int64_t num) override {
@@ -51,11 +49,11 @@ struct Multiplier : Processor {
 };
 
 struct Divider : Processor {
-    Divider(string s) : divisor(divisor) {
+    Divider(std::string s) : divisor(divisor) {
         if (s.front() != '/') {
-            throw invalid_argument("Divider must start with '/'");
+            throw std::invalid_argument("Divider must start with '/'");
         }
-        divisor = stoll(s.substr(1));
+        divisor = std::stoll(s.substr(1));
     }
 
     int64_t process(int64_t num) override {
@@ -66,8 +64,8 @@ struct Divider : Processor {
 };
 
 struct Replacer : Processor {
-    Replacer(string s) {
-        string l, r;
+    Replacer(std::string s) {
+        std::string l, r;
         bool splitterFound = false;
         for (int i = 0; i < s.size(); ++i) {
             if (i > 0 && s[i] == '-' && i + 1 < s.size() && s[i + 1] == '>') {
@@ -82,49 +80,49 @@ struct Replacer : Processor {
             }
         }
         if (!splitterFound) {
-            throw invalid_argument("Replacer must contain '->' to separate from and to strings");
+            throw std::invalid_argument("Replacer must contain '->' to separate from and to strings");
         }
         from = l, to = r;
     }
 
     int64_t process(int64_t num) override {
-        string numStr = to_string(num);
-        size_t pos = 0;
-        while ((pos = numStr.find(from, pos)) != string::npos) {
+        std::string numStr = std::to_string(num);
+        std::size_t pos = 0;
+        while ((pos = numStr.find(from, pos)) != std::string::npos) {
             numStr.replace(pos, from.length(), to);
             pos += to.length();
         }
-        return stoll(numStr);
+        return std::stoll(numStr);
     }
 
-    string from, to;
+    std::string from, to;
 };
 
 struct OctalConverter : Processor {
-    OctalConverter(string s) {
+    OctalConverter(std::string s) {
         if (s != "oct") {
-            throw invalid_argument("OctalConverter must be 'oct'");
+            throw std::invalid_argument("OctalConverter must be 'oct'");
         }
     }
     int64_t process(int64_t num) override {
-        stringstream ss;
-        ss << oct << num;
-        return stoll(ss.str());
+        std::stringstream ss;
+        ss << std::oct << num;
+        return std::stoll(ss.str());
     }
 };
 
 struct Backspacer : Processor {
-    Backspacer(string s) {
+    Backspacer(std::string s) {
         if (s != "bksp") {
-            throw invalid_argument("Backspacer must be 'backspace'");
+            throw std::invalid_argument("Backspacer must be 'backspace'");
         }
     }
 
     int64_t process(int64_t num) override {
-        string numStr = to_string(num);
+        std::string numStr = std::to_string(num);
         if (numStr.length() > 1) {
             numStr.pop_back();
-            return stoll(numStr);
+            return std::stoll(numStr);
         } else {
             return 0;
         }
@@ -132,20 +130,20 @@ struct Backspacer : Processor {
 };
 
 struct ProcessorFactory {
-    static unique_ptr<Processor> parse(string s) {
+    static std::unique_ptr<Processor> parse(std::string s) {
         if (s.front() == '[' || s.back() == ']') {
-            throw invalid_argument("Processor string must not be enclosed in []");
+            throw std::invalid_argument("Processor string must not be enclosed in []");
         }
 
         if (s.empty()) {
-            throw invalid_argument("Processor string cannot be empty");
+            throw std::invalid_argument("Processor string cannot be empty");
         }
 
         if (s.front() == '*') {
             return std::make_unique<Multiplier>(s);
         } else if (s.front() == '/') {
             return std::make_unique<Divider>(s);
-        } else if (s.find("->") != string::npos) {
+        } else if (s.find("->") != std::string::npos) {
             return std::make_unique<Replacer>(s);
         } else if (s == "oct") {
             return std::make_unique<OctalConverter>(s);
@@ -160,15 +158,15 @@ struct ProcessorFactory {
     }
 };
 
-using Task = std::vector<unique_ptr<Processor>>;
+using Task = std::vector<std::unique_ptr<Processor>>;
 using Answer = std::int64_t;
 
 inline Task parse(const std::vector<std::string> &lines) {
     assert(lines.size() == 1);
-    std::vector<unique_ptr<Processor>> res;
+    std::vector<std::unique_ptr<Processor>> res;
     auto s = lines[0];
     for (int i = 0; i < s.size(); ++i) {
-        if (isspace(s[i])) i++;
+        if (std::isspace(s[i])) i++;
         assert(s[i] == '[');
         i++;
         int j = i;
@@ -182,8 +180,8 @@ inline Task parse(const std::vector<std::string> &lines) {
 }
 
 inline Answer solve(const Task &processors, const int maxOperations, const int64_t maxResults = LLONG_MAX) {
-    set<int64_t> results;
-    queue<pair<int64_t, int>> q; // current number, current operation index
+    std::set<int64_t> results;
+    std::queue<std::pair<int64_t, int>> q; // current number, current operation index
     q.emplace(0, 0);
     results.insert(0);
 
