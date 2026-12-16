@@ -2,8 +2,6 @@
 
 #include <bits/stdc++.h>
 
-using namespace std;
-
 namespace solution {
 
 using Input = std::vector<std::string>;
@@ -13,7 +11,7 @@ inline Input parse(const std::vector<std::string> &lines) {
     return lines;
 }
 
-static constexpr string DIRS = "TDLR";
+static constexpr std::string DIRS = "TDLR";
 using Trace = std::array<bool, DIRS.size()>;
 
 static constexpr int DI[] = {-1, +1, 0, 0};
@@ -24,7 +22,7 @@ static inline auto reverseDir(int k) {
     return (k / 2) * 2 + (1 - (k % 2));
 }
 
-using pii = pair<int, int>;
+using pii = std::pair<int, int>;
 
 static const std::map<char, Trace> symbolToTrace = {
     {'|', {1, 1, 0, 0}},
@@ -100,8 +98,8 @@ static inline auto fillSimpleTraces(Input field) {
                 if (field[i][j] != '.') {
                     continue;
                 }
-                array<bool, NDIR> isConnected{false, false, false, false};
-                array<bool, NDIR> isFree{false, false, false, false};
+                std::array<bool, NDIR> isConnected{false, false, false, false};
+                std::array<bool, NDIR> isFree{false, false, false, false};
                 for (int k = 0; k < NDIR; ++k) {
                     pii p{i + DI[k], j + DJ[k]};
                     if (!isGoodPoint(field, p)) continue;
@@ -122,11 +120,11 @@ static inline auto fillSimpleTraces(Input field) {
                     isConnected[k] = trace[dirToCurrent];
                 }
 
-                auto nConnections = ranges::count(isConnected, true);
+                auto nConnections = std::ranges::count(isConnected, true);
                 if (nConnections > 2) {
                     throw std::logic_error("too many connections");
                 }
-                auto nFree = ranges::count(isFree, true);
+                auto nFree = std::ranges::count(isFree, true);
 
                 // Conditions for establishing connections (<=4, since we have to get to that trace somehow):
                 if (nConnections == 2 || (nConnections + nFree == 2)) {
@@ -154,7 +152,7 @@ inline Answer star1(Input field) {
 
 // Shapes the tile at (i,j) can still take, given its neighbours' symbols.
 static inline auto possibleShapes(const Input &field, int i, int j) {
-    vector<Trace> res;
+    std::vector<Trace> res;
     for (const auto &[symbol, trace] : symbolToTrace) {
         bool ok = true;
         for (int k = 0; k < NDIR && ok; ++k) {
@@ -177,7 +175,7 @@ static inline auto possibleShapes(const Input &field, int i, int j) {
 static inline bool noPrematureLoop(const Input &field, int totalTraces) {
     const int n = field.size();
     const int m = field[0].size();
-    vector<vector<bool>> seen(n, vector<bool>(m, false));
+    std::vector<std::vector<bool>> seen(n, std::vector<bool>(m, false));
     for (int i = 0; i < n; ++i) {
         for (int j = 0; j < m; ++j) {
             if (field[i][j] == '#' || field[i][j] == '.' || seen[i][j]) continue;
