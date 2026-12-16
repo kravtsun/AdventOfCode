@@ -4,13 +4,11 @@
 
 #include <ranges>
 
-using namespace std;
-
 namespace solution {
 
 using Lambda = std::function<int64_t(int64_t)>;
 using Predicate = std::function<bool(int64_t)>;
-using Input = std::vector<string>;
+using Input = std::vector<std::string>;
 using Answer = std::int64_t;
 
 inline Input parse(const std::vector<std::string> &lines) {
@@ -18,10 +16,10 @@ inline Input parse(const std::vector<std::string> &lines) {
 }
 
 inline auto parseStar1(const Input &lines) {
-    vector<Lambda> res;
+    std::vector<Lambda> res;
     for (const auto &l : lines) {
-        istringstream is{l};
-        string tmp;
+        std::istringstream is{l};
+        std::string tmp;
         is >> tmp;
         assert(tmp == "acc");
         is >> tmp;
@@ -36,14 +34,14 @@ inline auto parseStar1(const Input &lines) {
         Lambda operation;
         if (op == "-") {
             assert(bs == "acc");
-            auto a = stoll(as);
+            auto a = std::stoll(as);
             operation = [a](int64_t acc) {
                 return a - acc;
             };
         } else {
             assert(op == "+");
             assert(as == "acc");
-            auto b = stoll(bs);
+            auto b = std::stoll(bs);
             operation = [b](int64_t acc) {
                 return acc + b;
             };
@@ -57,7 +55,7 @@ inline auto parseStar1(const Input &lines) {
             is >> tmp;
             auto compareOp = tmp;
             is >> tmp;
-            auto operand = stoll(tmp);
+            auto operand = std::stoll(tmp);
             if (compareOp == "<") {
                 condition = [operand](int64_t acc) { return acc < operand; };
             } else if (compareOp == ">") {
@@ -84,13 +82,13 @@ inline Answer star1(const Input &input) {
 }
 
 inline Answer star2(const Input &lines) {
-    using pii = pair<int64_t, int64_t>;
+    using pii = std::pair<int64_t, int64_t>;
 
-    vector<pii> intervals;
+    std::vector<pii> intervals;
     intervals.emplace_back(2026, 2026);
     for (const auto & l : lines | std::views::reverse) {
-        istringstream is{l};
-        string tmp;
+        std::istringstream is{l};
+        std::string tmp;
         is >> tmp;
         assert(tmp == "acc");
         is >> tmp;
@@ -105,7 +103,7 @@ inline Answer star2(const Input &lines) {
         Lambda operation, reverseOperation;
         if (op == "-") {
             assert(bs == "acc");
-            auto a = stoll(as);
+            auto a = std::stoll(as);
             operation = [a](int64_t acc) {
                 return a - acc;
             };
@@ -113,7 +111,7 @@ inline Answer star2(const Input &lines) {
         } else {
             assert(op == "+");
             assert(as == "acc");
-            auto b = stoll(bs);
+            auto b = std::stoll(bs);
             operation = [b](int64_t acc) {
                 return acc + b;
             };
@@ -140,7 +138,7 @@ inline Answer star2(const Input &lines) {
             is >> tmp;
             auto compareOp = tmp;
             is >> tmp;
-            auto operand = stoll(tmp);
+            auto operand = std::stoll(tmp);
             conditionStruct.threshold = operand;
             conditionStruct.isStrict = true;
             if (compareOp == "<") {
@@ -160,14 +158,14 @@ inline Answer star2(const Input &lines) {
             reverseConditionStruct.threshold = conditionStruct.threshold;
         }
 
-        vector<pii> newIntervals;
+        std::vector<pii> newIntervals;
         for (const auto &fromTo : intervals) {
             auto [from, to] = fromTo;
             assert(from <= to);
             auto prevFrom = reverseOperation(from);
             auto prevTo = reverseOperation(to);
-            auto prevFromToMin = min(prevFrom, prevTo);
-            auto prevFromToMax = max(prevFrom, prevTo);
+            auto prevFromToMin = std::min(prevFrom, prevTo);
+            auto prevFromToMax = std::max(prevFrom, prevTo);
             if (!hasCondition) {
                 newIntervals.emplace_back(prevFromToMin, prevFromToMax);
             } else {
@@ -196,8 +194,8 @@ inline Answer star2(const Input &lines) {
             }
         }
 
-        ranges::sort(newIntervals);
-        vector<pii> newNewIntervals;
+        std::ranges::sort(newIntervals);
+        std::vector<pii> newNewIntervals;
         for (const auto &interval : newIntervals) {
             if (interval.first > interval.second) continue;
             if (newNewIntervals.empty() || newNewIntervals.back().second + 1 < interval.first) {
