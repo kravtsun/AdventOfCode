@@ -49,14 +49,6 @@ static const std::map<char, int64_t> symbolToTime = {
     {'L', 11},
     {'J', 13},
 };
-static const std::map<Trace, int64_t> traceToTime = {
-    {{1, 1, 0, 0}, 2},
-    {{0, 0, 1, 1}, 3},
-    {{0, 1, 0, 1}, 5},
-    {{0, 1, 1, 0}, 7},
-    {{1, 0, 0, 1}, 11},
-    {{1, 0, 1, 0}, 13},
-};
 
 static inline auto isGoodPoint(const Input &field, const pii &p) {
     const int n = field.size();
