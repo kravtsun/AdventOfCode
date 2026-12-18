@@ -10,6 +10,7 @@
 #include <queue>
 #include <ranges>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -148,7 +149,12 @@ inline Answer star1(const Input &rooms) {
     }
 
     constexpr int LEVELS = 9;
-    const int target = nameToRoomIndex['T'];
+    const auto roomIndex = [&nameToRoomIndex](char c) {
+        const int r = nameToRoomIndex[static_cast<unsigned char>(c)];
+        if (r < 0) throw std::invalid_argument(std::string("Unknown room: '") + c + "'");
+        return r;
+    };
+    const int target = roomIndex('T');
 
     // needed[L] = rooms whose node must be built at level L (only 'T' at the last level).
     std::vector<std::vector<char>> needed(LEVELS, std::vector<char>(rooms.size(), 0));
@@ -157,7 +163,7 @@ inline Answer star1(const Input &rooms) {
         for (size_t r = 0; r < rooms.size(); ++r) {
             if (!needed[L][r]) continue;
             for (const auto &row : rooms[r].fieldRecursive)
-                for (char c : row) needed[L - 1][nameToRoomIndex[static_cast<unsigned char>(c)]] = 1;
+                for (char c : row) needed[L - 1][roomIndex(c)] = 1;
         }
     }
 
@@ -180,7 +186,7 @@ inline Answer star1(const Input &rooms) {
             // Dense ids: node id = base[cell] + port index within that subroom.
             base[0] = 0;
             for (int c = 0; c < cells; ++c) {
-                cellRoom[c] = nameToRoomIndex[static_cast<unsigned char>(fieldRecursive[c / n][c % n])];
+                cellRoom[c] = roomIndex(fieldRecursive[c / n][c % n]);
                 base[c + 1] = base[c] + nodes[cellRoom[c]].ports.size();
             }
             const int N = base[cells];

@@ -6,6 +6,7 @@
 #include <climits>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <ranges>
 #include <stdexcept>
 #include <string>
@@ -89,6 +90,9 @@ struct Grid {
 
     /// Copies the field into a '#'-bordered row-major buffer and precomputes neighbour offsets.
     explicit Grid(const Input &field) : n(field.size()), m(field[0].size()), w(m + 2), g((n + 2) * (m + 2), '#') {
+        for (const auto &row : field) {
+            if (std::ssize(row) != m) throw std::invalid_argument("Field rows must all have the same length");
+        }
         for (auto [i, row] : field | std::views::enumerate) std::ranges::copy(row, g.begin() + (i + 1) * w + 1);
         for (int k = 0; k < NDIR; ++k) off[k] = DI[k] * w + DJ[k];
     }

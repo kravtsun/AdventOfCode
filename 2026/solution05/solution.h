@@ -162,12 +162,12 @@ struct Backspacer : Processor {
 struct ProcessorFactory {
     /// Creates the processor for token s (*N, /N, A->B, oct, bksp or digits); throws on bad input.
     static std::unique_ptr<Processor> parse(std::string s) {
-        if (s.front() == '[' || s.back() == ']') {
-            throw std::invalid_argument("Processor string must not be enclosed in []");
-        }
-
         if (s.empty()) {
             throw std::invalid_argument("Processor string cannot be empty");
+        }
+
+        if (s.front() == '[' || s.back() == ']') {
+            throw std::invalid_argument("Processor string must not be enclosed in []");
         }
 
         if (s.starts_with('*')) {
@@ -198,12 +198,17 @@ inline Task parse(const std::vector<std::string> &lines) {
     auto s = lines[0];
     const int n = std::ssize(s);
     for (int i = 0; i < n; ++i) {
-        if (std::isspace(s[i])) i++;
-        assert(s[i] == '[');
+        while (i < n && std::isspace(static_cast<unsigned char>(s[i]))) i++;
+        if (i == n) break;
+        if (s[i] != '[') {
+            throw std::invalid_argument("Expected '[' at position " + std::to_string(i));
+        }
         i++;
         int j = i;
         for (; j < n && s[j] != ']'; ++j);
-        assert(s[j] == ']');
+        if (j == n) {
+            throw std::invalid_argument("Unterminated '[' before position " + std::to_string(i));
+        }
         auto processorStr = s.substr(i, j - i);
         res.push_back(ProcessorFactory::parse(processorStr));
         i = j;

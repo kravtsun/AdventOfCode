@@ -56,10 +56,14 @@ inline std::string solve(Task input) {
         return seedSize + i * (i + 1) / 2;
     };
 
+    if (neededLength <= seedSize) {
+        return input.seed.substr(input.start, input.length);
+    }
+
     // i * (i + 1) > (neededLength - input.seed.size()) * 2 >= lenSqrt^2
 
     int64_t lenSqrt = (int64_t)std::sqrt((neededLength - seedSize) * 2);
-    lenSqrt = std::max(lenSqrt - 100, (int64_t)1);
+    lenSqrt = std::max(lenSqrt - 100, (int64_t)0);
     assert(lenSqrt * (lenSqrt + 1) / 2 + seedSize < neededLength);
     while (lenSqrt * (lenSqrt + 1) / 2 + seedSize < neededLength) lenSqrt++;
 

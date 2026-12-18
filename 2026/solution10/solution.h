@@ -4,6 +4,7 @@
 #include <climits>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <ranges>
 #include <stdexcept>
 #include <string>
@@ -55,6 +56,9 @@ struct Grid {
 
     /// Builds the per-direction step table and BFS distances to the nearest shelter.
     explicit Grid(const Field &field) : n(field.size()), m(field[0].size()), step(n * m * NDIR), toShelter(n * m, INT_MAX) {
+        for (const auto &row : field) {
+            if (std::ssize(row) != m) throw std::invalid_argument("Field rows must all have the same length");
+        }
         std::vector<int> bfs;
         for (auto [i, j] : std::views::cartesian_product(std::views::iota(0, n), std::views::iota(0, m))) {
             const int c = i * m + j;

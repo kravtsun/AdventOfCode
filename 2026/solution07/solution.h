@@ -5,6 +5,8 @@
 #include <format>
 #include <map>
 #include <numeric>
+#include <optional>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -79,30 +81,41 @@ inline Answer star1(const Task &instructions) {
     for (const auto &instr : instructions) {
         nameToInstructions[instr.name].push_back(instr);
     }
-    const auto DFS = [&nameToInstructions](this auto& self, const std::string &name) -> pii {
+    std::map<std::string, pii> resolved;
+    std::set<std::string> inProgress;
+    // Returns name's position, or nullopt if no instruction resolves it without
+    // going through a name that is already being resolved (a cycle).
+    const auto DFS = [&](this auto& self, const std::string &name) -> std::optional<pii> {
+        if (auto it = resolved.find(name); it != resolved.end()) return it->second;
         if (!nameToInstructions.contains(name)) {
             throw std::logic_error("Unknown instruction name: " + name);
         }
+        if (!inProgress.insert(name).second) return std::nullopt;
+        std::optional<pii> res;
         for (auto const &instr : nameToInstructions.at(name)) {
             if (instr.type == Instruction::Type::AT) {
-                return parseTwoNumbers(instr.parameters[0]);
+                res = parseTwoNumbers(instr.parameters[0]);
             } else if (instr.type == Instruction::Type::BIAS) {
-                auto from = self(instr.parameters[1]);
-                auto bias = parseTwoNumbers(instr.parameters[0]);
-                return {from.first + bias.first, from.second + bias.second};
+                if (auto from = self(instr.parameters[1])) {
+                    auto bias = parseTwoNumbers(instr.parameters[0]);
+                    res = pii{from->first + bias.first, from->second + bias.second};
+                }
             } else if (instr.type == Instruction::Type::BETWEEN) {
                 auto from = self(instr.parameters[0]);
-                auto to = self(instr.parameters[1]);
-                assert((from.first - to.first) % 2 == 0 && (from.second - to.second) % 2 == 0);
-                return betweenPoints(from, to);
+                auto to = from ? self(instr.parameters[1]) : std::nullopt;
+                if (from && to) res = betweenPoints(*from, *to);
             } else {
                 throw std::logic_error("Unknown instruction type");
             }
+            if (res) break;
         }
-        throw std::logic_error("No instructions for " + name);
+        inProgress.erase(name);
+        if (res) resolved.emplace(name, *res);
+        return res;
     };
     auto shovel = DFS("SHOVEL");
-    return std::format("{},{}", shovel.first, shovel.second);
+    if (!shovel) throw std::logic_error("SHOVEL position cannot be determined");
+    return std::format("{},{}", shovel->first, shovel->second);
 }
 
 inline Answer star2(const Task &instructions) {
