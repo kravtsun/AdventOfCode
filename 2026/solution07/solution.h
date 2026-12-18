@@ -71,7 +71,7 @@ inline Answer star1(const Task &instructions) {
         nameToInstructions[instr.name].push_back(instr);
     }
     const auto DFS = [&nameToInstructions](this auto& self, const std::string &name) -> pii {
-        if (nameToInstructions.count(name) == 0) {
+        if (!nameToInstructions.contains(name)) {
             throw std::logic_error("Unknown instruction name: " + name);
         }
         for (auto const &instr : nameToInstructions.at(name)) {
@@ -93,7 +93,7 @@ inline Answer star1(const Task &instructions) {
         throw std::logic_error("No instructions for " + name);
     };
     auto shovel = DFS("SHOVEL");
-    return std::to_string((int)shovel.first) + "," + std::to_string((int)shovel.second);
+    return std::format("{},{}", shovel.first, shovel.second);
 }
 
 inline Answer star2(const Task &instructions) {
@@ -112,7 +112,7 @@ inline Answer star2(const Task &instructions) {
         }
     }
     const int n = nameToIndex.size();
-    if (!nameToIndex.count("X")) throw std::logic_error("Unknown name: X");
+    if (!nameToIndex.contains("X")) throw std::logic_error("Unknown name: X");
 
     using Num = long double;
     // Row layout: n coefficients, then the x and y right-hand sides.
@@ -177,7 +177,7 @@ inline Answer star2(const Task &instructions) {
     for (int c = 0; c < n; ++c) {
         if (c != xCol && std::abs(rows[xRow][c]) > EPS) throw std::logic_error("X is not uniquely determined");
     }
-    return std::to_string(std::llround(rows[xRow][n])) + "," + std::to_string(std::llround(rows[xRow][n + 1]));
+    return std::format("{},{}", std::llround(rows[xRow][n]), std::llround(rows[xRow][n + 1]));
 }
 
 } // namespace solution

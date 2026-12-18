@@ -6,8 +6,8 @@
 
 namespace solution {
 
-using Lambda = std::function<int64_t(int64_t)>;
-using Predicate = std::function<bool(int64_t)>;
+using Lambda = std::move_only_function<int64_t(int64_t) const>;
+using Predicate = std::move_only_function<bool(int64_t) const>;
 using Input = std::vector<std::string>;
 using Answer = std::int64_t;
 
@@ -65,7 +65,7 @@ inline auto parseStar1(const Input &lines) {
             }
         }
 
-        res.emplace_back([operation, condition](int64_t acc) {
+        res.emplace_back([operation = std::move(operation), condition = std::move(condition)](int64_t acc) {
             return condition(acc) ? operation(acc) : acc;
         });
     }
@@ -143,9 +143,8 @@ inline Answer star2(const Input &lines) {
         std::swap(cur, next);
     }
 
-    int64_t total = 0;
-    for (const auto &[lo, hi] : cur) total += hi - lo + 1;
-    return total;
+    const auto intervalLength = [](const pii &interval) { return interval.second - interval.first + 1; };
+    return std::ranges::fold_left(cur | std::views::transform(intervalLength), int64_t{0}, std::plus<>{});
 }
 
 } // namespace solution

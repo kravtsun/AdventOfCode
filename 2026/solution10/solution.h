@@ -42,11 +42,9 @@ inline Answer star1(const Input &fields) {
         const int n = field.size();
         const int m = field[0].size();
         std::vector<pii> startPositions;
-        for (int i = 0; i < n; ++i) {
-            for (int j = 0; j < m; ++j) {
-                if (field[i][j] == '@') {
-                    startPositions.emplace_back(i, j);
-                }
+        for (auto [i, j] : std::views::cartesian_product(std::views::iota(0, n), std::views::iota(0, m))) {
+            if (field[i][j] == '@') {
+                startPositions.emplace_back(i, j);
             }
         }
         int thisFieldResult = 0;
@@ -92,11 +90,9 @@ inline Answer star2(const Input &fields) {
         if (n * m >= (1 << 16)) throw std::length_error("region too large for 16-bit cell encoding");
         std::vector<uint16_t> start;
         int shelters = 0;
-        for (int i = 0; i < n; ++i) {
-            for (int j = 0; j < m; ++j) {
-                if (field[i][j] == '@') start.push_back(static_cast<uint16_t>(i * m + j));
-                if (field[i][j] == 'S') ++shelters;
-            }
+        for (auto [i, j] : std::views::cartesian_product(std::views::iota(0, n), std::views::iota(0, m))) {
+            if (field[i][j] == '@') start.push_back(static_cast<uint16_t>(i * m + j));
+            if (field[i][j] == 'S') ++shelters;
         }
         if ((int)start.size() > shelters) throw std::logic_error("more robots than shelters");
 
@@ -104,7 +100,7 @@ inline Answer star2(const Input &fields) {
             return std::string(reinterpret_cast<const char *>(cells.data()), cells.size() * sizeof(uint16_t));
         };
         const auto allSafe = [&](const std::vector<uint16_t> &cells) {
-            return std::all_of(cells.begin(), cells.end(), [&](uint16_t c) { return field[c / m][c % m] == 'S'; });
+            return std::ranges::all_of(cells, [&](uint16_t c) { return field[c / m][c % m] == 'S'; });
         };
 
         // Admissible heuristic: one broadcast moves a robot by at most one tile, so
@@ -112,12 +108,10 @@ inline Answer star2(const Input &fields) {
         std::vector<int> toShelter(n * m, INT_MAX);
         {
             std::queue<int> bfs;
-            for (int i = 0; i < n; ++i) {
-                for (int j = 0; j < m; ++j) {
-                    if (field[i][j] == 'S') {
-                        toShelter[i * m + j] = 0;
-                        bfs.push(i * m + j);
-                    }
+            for (auto [i, j] : std::views::cartesian_product(std::views::iota(0, n), std::views::iota(0, m))) {
+                if (field[i][j] == 'S') {
+                    toShelter[i * m + j] = 0;
+                    bfs.push(i * m + j);
                 }
             }
             while (!bfs.empty()) {
@@ -140,7 +134,7 @@ inline Answer star2(const Input &fields) {
             return h;  // INT_MAX when some robot can never reach a shelter
         };
 
-        std::sort(start.begin(), start.end());
+        std::ranges::sort(start);
         std::unordered_map<std::string, int> dist;
         dist[toKey(start)] = 0;
         // A* with a bucket queue indexed by f = g + h (f never decreases: h is consistent).
@@ -164,7 +158,7 @@ inline Answer star2(const Input &fields) {
                     // Robots furthest along direction k go first so that a robot can
                     // step into the tile its neighbour has just left.
                     auto order = cells;
-                    std::sort(order.begin(), order.end(), [&](uint16_t a, uint16_t b) {
+                    std::ranges::sort(order, [&](uint16_t a, uint16_t b) {
                         const int pa = (a / m) * DI[k] + (a % m) * DJ[k];
                         const int pb = (b / m) * DI[k] + (b % m) * DJ[k];
                         return pa > pb;
@@ -180,7 +174,7 @@ inline Answer star2(const Input &fields) {
                         c = next;
                     }
                     for (auto c : order) occupied[c] = 0;
-                    std::sort(order.begin(), order.end());
+                    std::ranges::sort(order);
                     const auto key = toKey(order);
                     const auto it = dist.find(key);
                     if (it != dist.end() && it->second <= d + 1) continue;

@@ -37,7 +37,7 @@ static const auto BFS(const Graph &graph, int start) {
         q.pop();
 
         for (int to : graph.at(v)) {
-            if (distance.count(to)) continue;
+            if (distance.contains(to)) continue;
             distance[to] = distance[v] + 1;
             q.push(to);
         }
@@ -76,7 +76,7 @@ inline auto star1(const Graph &graph) {
 
 inline auto star2(const Graph &graph) {
     // The sample uses its own anchor positions and queries light 7 instead of 2026.
-    const bool isSample = graph.count(2026) == 0;
+    const bool isSample = !graph.contains(2026);
     const std::array<pii, 3> anchorTargets = isSample ? std::array<pii, 3>{pii{11, 20}, pii{10, 22}, pii{12, 20}}
                                                  : std::array<pii, 3>{pii{47, 30}, pii{29, 59}, pii{56, 35}};
     const int query = isSample ? 7 : 2026;
@@ -106,7 +106,7 @@ inline auto star2(const Graph &graph) {
     // Affine map target = M * grid + t fixed by the three anchors, solved by Cramer's rule.
     const std::array<pii, 3> anchorGrid = {gridCoordinates(1), gridCoordinates(2), gridCoordinates(3)};
     using Num = long double;
-    const auto det3 = [&](const std::array<std::array<Num, 3>, 3> &m) {
+    const auto det3 = [](const std::array<std::array<Num, 3>, 3> &m) static {
         return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) -
                m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) +
                m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
@@ -128,7 +128,7 @@ inline auto star2(const Graph &graph) {
         }
         result[coord] = coefficients[0] * point.first + coefficients[1] * point.second + coefficients[2];
     }
-    return std::to_string(std::llround(result[0])) + "," + std::to_string(std::llround(result[1]));
+    return std::format("{},{}", std::llround(result[0]), std::llround(result[1]));
 }
 
 } // namespace solution

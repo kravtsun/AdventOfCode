@@ -1,6 +1,15 @@
 #pragma once
 
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <climits>
+#include <cstdint>
+#include <numeric>
+#include <ranges>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
 namespace solution {
 
@@ -16,28 +25,37 @@ static constexpr int NDIR = 4;
 static constexpr int DI[] = {-1, +1, 0, 0};
 static constexpr int DJ[] = {0, 0, -1, +1};
 
+[[nodiscard]] static constexpr int reverseDir(int k) {
+    return k ^ 1;
+}
+
 // Shapes in the order the old std::map<char, Trace> iterated them ('-' < '7' < 'F' < 'J' < 'L' < '|'),
 // so the search tries branches in the same order as before.
 static constexpr std::array<std::pair<char, std::uint8_t>, 6> SHAPES = {{
     {'-', 0b1100}, {'7', 0b0110}, {'F', 0b1010}, {'J', 0b0101}, {'L', 0b1001}, {'|', 0b0011},
 }};
 
-static constexpr auto MASK = [] {
+static constexpr auto MASK = [] consteval {
     std::array<std::uint8_t, 256> t{};
     for (auto [c, m] : SHAPES) t[static_cast<unsigned char>(c)] = m;
     return t;
 }();
-static constexpr auto SYMBOL = [] {
+static constexpr auto SYMBOL = [] consteval {
     std::array<char, 16> t{};
     for (auto [c, m] : SHAPES) t[m] = c;
     return t;
 }();
 
-static inline unsigned maskOf(char c) {
+[[nodiscard]] static constexpr unsigned maskOf(char c) {
     return MASK[static_cast<unsigned char>(c)];
 }
 
-static inline std::int64_t timeOf(char c) {
+// True if the pipe at c has an exit in direction k.
+[[nodiscard]] static constexpr bool hasExit(char c, int k) {
+    return maskOf(c) >> k & 1u;
+}
+
+[[nodiscard]] static constexpr std::int64_t timeOf(char c) {
     switch (c) {
         case '|': return 2;
         case '-': return 3;
@@ -50,12 +68,17 @@ static inline std::int64_t timeOf(char c) {
 }
 
 // Number of two-exit shapes s with must <= s <= allow.
-static inline int shapeCount(unsigned must, unsigned allow) {
+[[nodiscard]] static constexpr int shapeCount(unsigned must, unsigned allow) {
     const int need = 2 - std::popcount(must);
-    const int free = std::popcount(allow & ~must);
-    if (need < 0 || need > free) return 0;
-    return need == 0 ? 1 : need == 1 ? free : free * (free - 1) / 2;
+    const int available = std::popcount(allow & ~must);
+    if (need < 0 || need > available) return 0;
+    return need == 0 ? 1 : need == 1 ? available : available * (available - 1) / 2;
 }
+
+// must: directions whose neighbour's pipe points at the tile; allow: directions a pipe there may take.
+struct Masks {
+    unsigned must, allow;
+};
 
 // Field padded with a '#' border, stored row-major in one string.
 struct Grid {
@@ -64,49 +87,51 @@ struct Grid {
     std::array<int, NDIR> off;
 
     explicit Grid(const Input &field) : n(field.size()), m(field[0].size()), w(m + 2), g((n + 2) * (m + 2), '#') {
-        for (int i = 0; i < n; ++i) std::copy(field[i].begin(), field[i].end(), g.begin() + (i + 1) * w + 1);
+        for (auto [i, row] : field | std::views::enumerate) std::ranges::copy(row, g.begin() + (i + 1) * w + 1);
         for (int k = 0; k < NDIR; ++k) off[k] = DI[k] * w + DJ[k];
     }
-    int size() const { return g.size(); }
+    [[nodiscard]] int size() const { return g.size(); }
 
-    std::int64_t time() const {
+    // Lazy view of the four neighbouring indices (the border guarantees they stay in range for real tiles).
+    [[nodiscard]] auto neighbours(int p) const {
+        return std::views::iota(0, NDIR) | std::views::transform([this, p](int k) { return p + off[k]; });
+    }
+
+    [[nodiscard]] std::int64_t time() const {
         std::int64_t res = 0;
-        for (int p = 0; p < size(); ++p) {
-            if (const auto t = timeOf(g[p])) res += t * (1 + (p / w - 1) + (p % w - 1) * 1000);
+        for (auto [i, j] : std::views::cartesian_product(std::views::iota(0, n), std::views::iota(0, m))) {
+            res += timeOf(g[(i + 1) * w + j + 1]) * (1 + i + j * 1000);
         }
         return res;
     }
 
-    // must: directions whose neighbour's pipe points at p; allow: directions a pipe at p may take.
-    void neighbourMasks(int p, unsigned &must, unsigned &allow) const {
-        must = allow = 0;
+    [[nodiscard]] Masks masks(int p) const {
+        Masks r{0, 0};
         for (int k = 0; k < NDIR; ++k) {
             const char nb = g[p + off[k]];
-            must |= (maskOf(nb) >> (k ^ 1) & 1u) << k;
-            allow |= unsigned(nb == '.') << k;
+            r.must |= unsigned(hasExit(nb, reverseDir(k))) << k;
+            r.allow |= unsigned(nb == '.') << k;
         }
-        allow |= must;
+        r.allow |= r.must;
+        return r;
     }
 };
 
 inline Answer star1(Input field) {
     Grid grid(field);
-    std::vector<int> stack;
-    for (int p = grid.size() - 1; p >= 0; --p) {
-        if (grid.g[p] == '.') stack.push_back(p);
-    }
+    auto stack = std::views::iota(0, grid.size()) | std::views::reverse |
+                 std::views::filter([&](int p) { return grid.g[p] == '.'; }) | std::ranges::to<std::vector>();
     while (!stack.empty()) {
         const int p = stack.back();
         stack.pop_back();
         if (grid.g[p] != '.') continue;
-        unsigned must, allow;
-        grid.neighbourMasks(p, must, allow);
+        const auto [must, allow] = grid.masks(p);
         if (std::popcount(must) > 2) throw std::logic_error("too many connections");
         const unsigned shape = std::popcount(must) == 2 ? must : std::popcount(allow) == 2 ? allow : 0;
         if (!shape) continue;
         grid.g[p] = SYMBOL[shape];
-        for (int k = 0; k < NDIR; ++k) {
-            if (grid.g[p + grid.off[k]] == '.') stack.push_back(p + grid.off[k]);
+        for (const int q : grid.neighbours(p)) {
+            if (grid.g[q] == '.') stack.push_back(q);
         }
     }
     return grid.time();
@@ -121,7 +146,7 @@ public:
         total_ = std::ranges::count_if(grid_.g, [](char c) { return c != '#'; });
     }
 
-    bool solve() {
+    [[nodiscard]] bool solve() {
         // Register the tiles given in the input; link each to its already registered upper/left neighbour.
         for (int p = 0; p < grid_.size(); ++p) {
             if (grid_.g[p] == '#' || grid_.g[p] == '.') continue;
@@ -129,24 +154,22 @@ public:
             len_[p] = 1;
             for (int k : {0, 2}) {
                 const int q = p + grid_.off[k];
-                if ((maskOf(grid_.g[p]) >> k & 1) && (maskOf(grid_.g[q]) >> (k ^ 1) & 1) && !link(p, q)) return false;
+                if (hasExit(grid_.g[p], k) && hasExit(grid_.g[q], reverseDir(k)) && !link(p, q)) return false;
             }
         }
-        std::vector<int> work;
-        for (int p = grid_.size() - 1; p >= 0; --p) {
-            if (grid_.g[p] == '.') work.push_back(p);
-        }
+        auto work = std::views::iota(0, grid_.size()) | std::views::reverse |
+                    std::views::filter([&](int p) { return grid_.g[p] == '.'; }) | std::ranges::to<std::vector>();
         if (!propagate(work)) return false;
         // The root checks every tile; deeper levels only re-check around tiles they placed.
-        std::vector<int> all(grid_.size());
-        std::iota(all.begin(), all.end(), 0);
-        if (!consistent(all)) return false;
+        if (!consistent(std::views::iota(0, grid_.size()))) return false;
         return search(0);
     }
 
 private:
+    enum class Kind : std::uint8_t { Partner, Len, Tile };
     struct Undo {
-        int kind, idx, old;
+        Kind kind;
+        int idx, old;
     };
 
     bool search(int cursor) {
@@ -156,17 +179,16 @@ private:
         // Most-constrained damaged tile, first in row-major order. After propagation every
         // damaged tile has at least 2 options, so the first tile with 2 options is the answer.
         int best = -1, bestCount = INT_MAX;
-        unsigned bestMust = 0, bestAllow = 0;
+        Masks bestMasks{};
         for (int p = cursor; p < grid_.size() && bestCount > 2; ++p) {
             if (grid_.g[p] != '.') continue;
-            unsigned must, allow;
-            grid_.neighbourMasks(p, must, allow);
-            const int count = shapeCount(must, allow);
-            if (count < bestCount) bestCount = count, best = p, bestMust = must, bestAllow = allow;
+            const auto masks = grid_.masks(p);
+            const int count = shapeCount(masks.must, masks.allow);
+            if (count < bestCount) bestCount = count, best = p, bestMasks = masks;
         }
 
         for (auto [symbol, shape] : SHAPES) {
-            if ((shape & bestMust) != bestMust || (shape & ~bestAllow)) continue;
+            if ((shape & bestMasks.must) != bestMasks.must || (shape & ~bestMasks.allow)) continue;
             const size_t mark = trail_.size();
             std::vector<int> work, placed;
             if (place(best, symbol, work, placed) && propagate(work, &placed) && consistent(placed) && search(cursor)) {
@@ -177,22 +199,24 @@ private:
         return false;
     }
 
-    void set(int kind, int idx, int value) {
-        int &ref = kind == 0 ? partner_[idx] : len_[idx];
+    void set(Kind kind, int idx, int value) {
+        int &ref = kind == Kind::Partner ? partner_[idx] : len_[idx];
         trail_.push_back({kind, idx, ref});
         ref = value;
     }
     void setTile(int p, char c) {
-        trail_.push_back({2, p, grid_.g[p]});
+        trail_.push_back({Kind::Tile, p, grid_.g[p]});
         grid_.g[p] = c;
     }
     void undo(size_t mark) {
         while (trail_.size() > mark) {
             const auto [kind, idx, old] = trail_.back();
             trail_.pop_back();
-            if (kind == 0) partner_[idx] = old;
-            else if (kind == 1) len_[idx] = old;
-            else grid_.g[idx] = static_cast<char>(old);
+            switch (kind) {
+                case Kind::Partner: partner_[idx] = old; break;
+                case Kind::Len: len_[idx] = old; break;
+                case Kind::Tile: grid_.g[idx] = static_cast<char>(old); break;
+            }
         }
     }
 
@@ -201,23 +225,22 @@ private:
         const int a = partner_[p], b = partner_[q];
         if (a == q) return len_[p] == total_;
         const int len = len_[p] + len_[q];
-        set(0, a, b);
-        set(0, b, a);
-        set(1, a, len);
-        set(1, b, len);
+        set(Kind::Partner, a, b);
+        set(Kind::Partner, b, a);
+        set(Kind::Len, a, len);
+        set(Kind::Len, b, len);
         return true;
     }
 
     bool place(int p, char symbol, std::vector<int> &work, std::vector<int> &placed) {
         setTile(p, symbol);
-        set(0, p, p);
-        set(1, p, 1);
+        set(Kind::Partner, p, p);
+        set(Kind::Len, p, 1);
         placed.push_back(p);
-        const unsigned shape = maskOf(symbol);
         for (int k = 0; k < NDIR; ++k) {
             const int q = p + grid_.off[k];
             if (grid_.g[q] == '.') work.push_back(q);
-            else if ((shape >> k & 1) && (maskOf(grid_.g[q]) >> (k ^ 1) & 1) && !link(p, q)) return false;
+            else if (hasExit(symbol, k) && hasExit(grid_.g[q], reverseDir(k)) && !link(p, q)) return false;
         }
         return true;
     }
@@ -230,8 +253,7 @@ private:
             const int p = work.back();
             work.pop_back();
             if (grid_.g[p] != '.') continue;
-            unsigned must, allow;
-            grid_.neighbourMasks(p, must, allow);
+            const auto [must, allow] = grid_.masks(p);
             const int nConn = std::popcount(must);
             if (nConn > 2) return false;
             const unsigned shape = nConn == 2 ? must : std::popcount(allow) == 2 ? allow : 0;
@@ -241,23 +263,20 @@ private:
     }
 
     // Every damaged tile near a change still has an option, and every placed tile agrees with its neighbours.
-    bool consistent(const std::vector<int> &changed) const {
-        auto ok = [&](int p) {
+    template <std::ranges::input_range R>
+    bool consistent(R &&changed) const {
+        const auto ok = [&](int p) {
+            if (p < 0 || p >= grid_.size()) return true;
             const char c = grid_.g[p];
             if (c == '#') return true;
-            unsigned must, allow;
-            grid_.neighbourMasks(p, must, allow);
+            const auto [must, allow] = grid_.masks(p);
             if (c == '.') return shapeCount(must, allow) > 0;
             const unsigned shape = maskOf(c);
             return (shape & must) == must && !(shape & ~allow);
         };
-        for (int p : changed) {
-            if (!ok(p)) return false;
-            for (int k = 0; k < NDIR; ++k) {
-                if (p + grid_.off[k] >= 0 && p + grid_.off[k] < grid_.size() && !ok(p + grid_.off[k])) return false;
-            }
-        }
-        return true;
+        return std::ranges::all_of(changed, [&](int p) {
+            return ok(p) && std::ranges::all_of(grid_.neighbours(p), ok);
+        });
     }
 
     Grid &grid_;

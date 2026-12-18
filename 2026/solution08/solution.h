@@ -59,7 +59,7 @@ inline std::string solve(Task input) {
     const auto lastLength = lengthForStep(lastStep);
 
     std::string res;
-    for (int i = 0; i < input.length; ++i) {
+    for (const int64_t i : std::views::iota(int64_t{0}, input.length)) {
         int64_t pos = input.start + i;
         for (int64_t step = lastStep, length = lastLength; pos >= input.seed.length(); ) {
             assert(step > 0);

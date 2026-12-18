@@ -49,7 +49,8 @@ inline Input parse(const std::vector<std::string> &lines) {
 
 // TDLR
 static constexpr int NDIR = 4;
-enum {UP = 0, DOWN, LEFT, RIGHT};
+enum class Dir { UP = 0, DOWN, LEFT, RIGHT };
+using enum Dir;
 static constexpr int DI[NDIR] = {-1, +1, 0, 0};
 static constexpr int DJ[NDIR] = {0, 0, -1, +1};
 
@@ -62,11 +63,9 @@ static bool isGoodPoint(const Field &field, const std::pair<int, int> &p) {
 static auto portsAndDistances(const Field &fieldMundane) {
     vpii ports;
     const auto n = fieldMundane.size();
-    for (int i = 0; i < n; ++i) {
-        for (int j = 0; j < n; ++j) {
-            if ((i == 0 || j == 0 || i == n - 1 || j == n - 1) && fieldMundane[i][j] == '.') {
-                ports.emplace_back(i, j);
-            }
+    for (auto [i, j] : std::views::cartesian_product(std::views::iota(size_t{0}, n), std::views::iota(size_t{0}, n))) {
+        if ((i == 0 || j == 0 || i == n - 1 || j == n - 1) && fieldMundane[i][j] == '.') {
+            ports.emplace_back(i, j);
         }
     }
 
@@ -187,7 +186,7 @@ inline Answer star1(const Input &rooms) {
                     }
                     const auto &p = sub.ports[a];
                     const auto dir = portToDir(fieldSize, p);
-                    const int iN = iS + DI[dir], jN = jS + DJ[dir];
+                    const int iN = iS + DI[std::to_underlying(dir)], jN = jS + DJ[std::to_underlying(dir)];
                     if (iN < 0 || jN < 0 || iN >= n || jN >= n) {
                         newPorts.push_back({{iS * fieldSize + p.first, jS * fieldSize + p.second}, base[c] + a});
                         continue;
@@ -200,15 +199,12 @@ inline Answer star1(const Input &rooms) {
                     else q.second = 0;
                     const int cN = iN * n + jN;
                     const auto &np = nodes[cellRoom[cN]].ports;
-                    for (size_t k = 0; k < np.size(); ++k) {
-                        if (np[k] == q) {
-                            adj[base[c] + a].emplace_back(base[cN] + k, 1);
-                            break;
-                        }
+                    if (const auto it = std::ranges::find(np, q); it != np.end()) {
+                        adj[base[c] + a].emplace_back(base[cN] + (it - np.begin()), 1);
                     }
                 }
             }
-            std::sort(newPorts.begin(), newPorts.end());
+            std::ranges::sort(newPorts);
 
             const int NP = newPorts.size();
             Node &out = newNodes[r];
@@ -218,7 +214,7 @@ inline Answer star1(const Input &rooms) {
 
             d.assign(N, LLONG_MAX);
             for (int s = 0; s < NP; ++s) {
-                std::fill(d.begin(), d.begin() + N, LLONG_MAX);
+                std::ranges::fill(d | std::views::take(N), LLONG_MAX);
                 d[newPorts[s].second] = 0;
                 pq.emplace(0, newPorts[s].second);
                 while (!pq.empty()) {
@@ -239,11 +235,8 @@ inline Answer star1(const Input &rooms) {
             // useless for any shortest path one level up, so drop it (keeps port counts flat).
             std::vector<int> keep;
             for (int a = 0; a < NP; ++a) {
-                for (int b = 0; b < NP; ++b) {
-                    if (a != b && out.dist[a * NP + b] != LLONG_MAX) {
-                        keep.push_back(a);
-                        break;
-                    }
+                if (std::ranges::any_of(std::views::iota(0, NP), [&](int b) { return a != b && out.dist[a * NP + b] != LLONG_MAX; })) {
+                    keep.push_back(a);
                 }
             }
             if (static_cast<int>(keep.size()) != NP) {

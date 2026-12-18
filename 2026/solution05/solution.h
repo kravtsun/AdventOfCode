@@ -36,7 +36,7 @@ struct Appender : Processor {
 
 struct Multiplier : Processor {
     Multiplier(std::string s) {
-        if (s.front() != '*') {
+        if (!s.starts_with('*')) {
             throw std::invalid_argument("Multiplier must start with '*'");
         }
         factor = std::stoll(s.substr(1));
@@ -51,7 +51,7 @@ struct Multiplier : Processor {
 
 struct Divider : Processor {
     Divider(std::string s) {
-        if (s.front() != '/') {
+        if (!s.starts_with('/')) {
             throw std::invalid_argument("Divider must start with '/'");
         }
         divisor = std::stoll(s.substr(1));
@@ -140,11 +140,11 @@ struct ProcessorFactory {
             throw std::invalid_argument("Processor string cannot be empty");
         }
 
-        if (s.front() == '*') {
+        if (s.starts_with('*')) {
             return std::make_unique<Multiplier>(s);
-        } else if (s.front() == '/') {
+        } else if (s.starts_with('/')) {
             return std::make_unique<Divider>(s);
-        } else if (s.find("->") != std::string::npos) {
+        } else if (s.contains("->")) {
             return std::make_unique<Replacer>(s);
         } else if (s == "oct") {
             return std::make_unique<OctalConverter>(s);
@@ -193,7 +193,7 @@ inline Answer solve(const Task &processors, const int maxOperations, const int64
         if (op + 1 <= maxOperations) {
             for (const auto &p : processors) {
                 auto nextNum = p->process(num);
-                if (nextNum > maxResults || results.count(nextNum) > 0) {
+                if (nextNum > maxResults || results.contains(nextNum)) {
                     continue; // already processed this state
                 }
                 results.insert(nextNum);
