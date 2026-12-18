@@ -84,14 +84,14 @@ class PointTmpl {
 
     /// Returns the z (third) coordinate (read-only).
     [[nodiscard]] const T &z() const
-        requires(N >= 2)
+        requires(N >= 3)
     {
         return coords[2];
     }
 
     /// Returns a mutable reference to the z (third) coordinate.
     T &z()
-        requires(N >= 2)
+        requires(N >= 3)
     {
         return coords[2];
     }
