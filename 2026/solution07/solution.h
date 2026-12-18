@@ -71,6 +71,7 @@ inline Task parse(const std::vector<std::string> &lines) {
     for (const auto &line : lines) {
         const auto words = line | std::views::split(' ') |
                            std::views::transform([](auto r) { return std::string_view(r.begin(), r.end()); }) |
+                           std::views::filter([](std::string_view w) { return !w.empty(); }) |
                            std::ranges::to<std::vector>();
         const auto fail = [&line] { return std::invalid_argument("Unknown instruction: " + line); };
         if (words.size() < 4 || words[1] != "is") throw fail();

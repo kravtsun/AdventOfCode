@@ -4,6 +4,7 @@
 #include <charconv>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <ranges>
 #include <stdexcept>
 #include <string>
@@ -29,6 +30,7 @@ inline std::string_view valueAfter(const std::vector<std::string> &lines, size_t
     }
     line.remove_prefix(prefix.size());
     line.remove_prefix(std::min(line.find_first_not_of(' '), line.size()));
+    line.remove_suffix(line.size() - std::min(line.find_last_not_of(' ') + 1, line.size()));
     return line;
 }
 
@@ -54,8 +56,13 @@ inline int64_t stepContaining(int64_t seedSize, int64_t pos) {
 // The string starts as the seed; step t (1-based) then appends t characters: the t characters
 // starting at index t - 1 of the string built so far, reversed. Returns `length` characters from 1-based `start`.
 inline std::string solve(const Task &task, int64_t start) {
-    if (task.seed.empty()) throw std::invalid_argument("Seed must not be empty");
-    if (start < 1) throw std::invalid_argument("Password start must be positive");
+    // Step 2 copies from index 1, so a shorter seed never resolves to a seed character.
+    if (task.seed.size() < 2) throw std::invalid_argument("Seed must have at least 2 characters");
+    // Keeps t * (t + 1) in stepContaining far from int64 overflow.
+    constexpr int64_t kMaxPosition = 1'000'000'000'000'000'000LL;
+    if (start < 1 || task.length > kMaxPosition || start > kMaxPosition - task.length) {
+        throw std::invalid_argument("Password start must be in [1, 1e18 - length]");
+    }
     if (task.length <= 0) return {};
 
     const int64_t seedSize = std::ssize(task.seed);
@@ -89,7 +96,9 @@ inline Answer star1(const Task &input) {
 }
 
 inline Answer star2(const Task &input) {
-    return detail::solve(input, input.start + 100'000'000'000'000LL);
+    constexpr int64_t kOffset = 100'000'000'000'000LL;
+    if (input.start > std::numeric_limits<int64_t>::max() - kOffset) throw std::invalid_argument("Password start too large");
+    return detail::solve(input, input.start + kOffset);
 }
 
 } // namespace solution
