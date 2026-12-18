@@ -82,132 +82,70 @@ inline Answer star1(const Input &input) {
 }
 
 inline Answer star2(const Input &lines) {
+    // Walk the program backwards, keeping the preimage of {2026} as a sorted
+    // list of disjoint closed intervals S. For a line "acc = f(acc) if C":
+    //   preimage = (f^-1(S) & C)  u  (S & !C)
+    // C is a half-line, so the first part lies entirely on one side of the
+    // threshold and the second entirely on the other: the result is just the
+    // two clipped pieces concatenated in order - no sort and no merge needed.
+    // f^-1 is monotone (x - b, or a - x which reverses order), so f^-1(S)
+    // stays sorted.
     using pii = std::pair<int64_t, int64_t>;
+    constexpr int64_t kMin = std::numeric_limits<int64_t>::min();
+    constexpr int64_t kMax = std::numeric_limits<int64_t>::max();
 
-    std::vector<pii> intervals;
-    intervals.emplace_back(2026, 2026);
-    for (const auto & l : lines | std::views::reverse) {
+    std::vector<pii> cur{{2026, 2026}}, next;
+    for (const auto &l : lines | std::views::reverse) {
+        // "acc = acc + B [if acc OP T]" or "acc = A - acc [if acc OP T]"
         std::istringstream is{l};
-        std::string tmp;
-        is >> tmp;
-        assert(tmp == "acc");
-        is >> tmp;
-        assert(tmp == "=");
-        is >> tmp;
-        auto as = tmp;
-        is >> tmp;
-        auto op = tmp;
-        is >> tmp;
-        auto bs = tmp;
+        std::string acc, eq, lhs, op, rhs, kwIf, accIf, cmp;
+        int64_t threshold = 0;
+        is >> acc >> eq >> lhs >> op >> rhs;
+        const bool negate = op == "-";  // f(x) = k - x, else f(x) = x + k
+        const int64_t k = std::stoll(negate ? lhs : rhs);
+        const bool hasCondition = static_cast<bool>(is >> kwIf >> accIf >> cmp >> threshold);
+        const bool less = hasCondition && cmp == "<";
 
-        Lambda reverseOperation;
-        if (op == "-") {
-            assert(bs == "acc");
-            auto a = std::stoll(as);
-            reverseOperation = [a](int64_t acc) {
-                return a - acc;
-            };
-        } else {
-            assert(op == "+");
-            assert(as == "acc");
-            auto b = std::stoll(bs);
-            reverseOperation = [b](int64_t acc) {
-                return acc - b;
-            };
-        }
-
-        struct Condition {
-            bool isBigger; // false < ; true >
-            bool isStrict; // false only with reverse conditions
-            int64_t threshold;
+        next.clear();
+        next.reserve(2 * cur.size());
+        auto push = [&](int64_t lo, int64_t hi) {
+            if (lo > hi) return;
+            if (!next.empty() && next.back().second + 1 >= lo) {
+                next.back().second = std::max(next.back().second, hi);
+            } else {
+                next.emplace_back(lo, hi);
+            }
+        };
+        // Appends f^-1(S) clipped to [lo, hi], in increasing order.
+        auto pushApplied = [&](int64_t lo, int64_t hi) {
+            if (negate) {
+                for (auto it = cur.rbegin(); it != cur.rend(); ++it)
+                    push(std::max(k - it->second, lo), std::min(k - it->first, hi));
+            } else {
+                for (const auto &[a, b] : cur)
+                    push(std::max(a - k, lo), std::min(b - k, hi));
+            }
+        };
+        // Appends S clipped to [lo, hi] (acc left unchanged).
+        auto pushKept = [&](int64_t lo, int64_t hi) {
+            for (const auto &[a, b] : cur) push(std::max(a, lo), std::min(b, hi));
         };
 
-        bool hasCondition = false;
-        Predicate condition = [](int64_t) { return true; };
-        Predicate reverseCondition = [](int64_t) { return false; };
-        Condition conditionStruct, reverseConditionStruct;
-        if (is >> tmp) {
-            hasCondition = true;
-            assert(tmp == "if");
-            is >> tmp;
-            assert(tmp == "acc");
-            is >> tmp;
-            auto compareOp = tmp;
-            is >> tmp;
-            auto operand = std::stoll(tmp);
-            conditionStruct.threshold = operand;
-            conditionStruct.isStrict = true;
-            if (compareOp == "<") {
-                condition = [operand](int64_t acc) { return acc < operand; };
-                reverseCondition = [operand](int64_t acc) { return acc >= operand; };
-                conditionStruct.isBigger = false;
-            } else if (compareOp == ">") {
-                condition = [operand](int64_t acc) { return acc > operand; };
-                reverseCondition = [operand](int64_t acc) { return acc <= operand; };
-                conditionStruct.isBigger = true;
-            } else {
-                assert(false);
-            }
-
-            reverseConditionStruct.isBigger = !conditionStruct.isBigger;
-            reverseConditionStruct.isStrict = !conditionStruct.isStrict;
-            reverseConditionStruct.threshold = conditionStruct.threshold;
+        if (!hasCondition) {
+            pushApplied(kMin, kMax);
+        } else if (less) {  // C = (-inf, t-1], !C = [t, +inf)
+            pushApplied(kMin, threshold - 1);
+            pushKept(threshold, kMax);
+        } else {            // !C = (-inf, t], C = [t+1, +inf)
+            pushKept(kMin, threshold);
+            pushApplied(threshold + 1, kMax);
         }
-
-        std::vector<pii> newIntervals;
-        for (const auto &fromTo : intervals) {
-            auto [from, to] = fromTo;
-            assert(from <= to);
-            auto prevFrom = reverseOperation(from);
-            auto prevTo = reverseOperation(to);
-            auto prevFromToMin = std::min(prevFrom, prevTo);
-            auto prevFromToMax = std::max(prevFrom, prevTo);
-            if (!hasCondition) {
-                newIntervals.emplace_back(prevFromToMin, prevFromToMax);
-            } else {
-                // condition is strict, excluding threshold
-                assert(conditionStruct.isStrict);
-                if (condition(prevFrom) && condition(prevTo)) {
-                    newIntervals.emplace_back(prevFromToMin, prevFromToMax);
-                } else if (condition(prevFromToMin)) {
-                    assert(!conditionStruct.isBigger);
-                    newIntervals.emplace_back(prevFromToMin, conditionStruct.threshold - 1);
-                } else if (condition(prevFromToMax)) {
-                    assert(conditionStruct.isBigger);
-                    newIntervals.emplace_back(conditionStruct.threshold + 1, prevFromToMax);
-                }
-
-                assert(!reverseConditionStruct.isStrict);
-                if (reverseCondition(from) && reverseCondition(to)) {
-                    newIntervals.emplace_back(from, to);
-                } else if (reverseCondition(from)) {
-                    assert(!reverseConditionStruct.isBigger);
-                    newIntervals.emplace_back(from, reverseConditionStruct.threshold);
-                } else if (reverseCondition(to)) {
-                    assert(reverseConditionStruct.isBigger);
-                    newIntervals.emplace_back(reverseConditionStruct.threshold, to);
-                }
-            }
-        }
-
-        std::ranges::sort(newIntervals);
-        std::vector<pii> newNewIntervals;
-        for (const auto &interval : newIntervals) {
-            if (interval.first > interval.second) continue;
-            if (newNewIntervals.empty() || newNewIntervals.back().second + 1 < interval.first) {
-                newNewIntervals.push_back(interval);
-            } else {
-                newNewIntervals.back().second = interval.second;
-            }
-        }
-        intervals = newNewIntervals;
-        if (intervals.size() > 500'000'000) {
-            throw std::length_error("interval set grew beyond the memory budget");
-        }
+        std::swap(cur, next);
     }
 
-    const auto intervalLength = [](const pii &interval) { return interval.second - interval.first + 1; };
-    return std::ranges::fold_left(intervals | std::views::transform(intervalLength), int64_t{0}, std::plus<>{});
+    int64_t total = 0;
+    for (const auto &[lo, hi] : cur) total += hi - lo + 1;
+    return total;
 }
 
 } // namespace solution
