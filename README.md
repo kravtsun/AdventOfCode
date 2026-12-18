@@ -1,5 +1,5 @@
 # AdventOfCode
-Advent of Code adventures, mostly in C++ (adventofcode.com).
+Advent of Code adventures, mostly in C++ ([adventofcode.com](https://adventofcode.com)).
 
 **2026 (December Coding Challenge):** all 12 days solved. Days 04–12 are C++ (GoogleTest targets, one `solution.h` per day); days 01–03 are Python 3. See [2026 Languages by folder](#2026-languages-by-folder) for build and run instructions.
 
