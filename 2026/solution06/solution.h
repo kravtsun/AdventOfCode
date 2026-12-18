@@ -1,6 +1,19 @@
 #pragma once
 
-#include <bits/stdc++.h>
+#include <array>
+#include <cassert>
+#include <cctype>
+#include <cmath>
+#include <cstdint>
+#include <format>
+#include <map>
+#include <queue>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace solution {
 using Graph = std::map<int, std::vector<int>>;
@@ -27,7 +40,7 @@ inline Graph parse(const std::vector<std::string> &lines) {
     return graph;
 }
 
-static const auto BFS(const Graph &graph, int start) {
+static auto BFS(const Graph &graph, int start) {
     std::map<int, int> distance;
     std::queue<int> q;
     q.push(start);

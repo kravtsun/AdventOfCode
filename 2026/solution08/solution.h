@@ -1,6 +1,13 @@
 #pragma once
 
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <cstdint>
+#include <ranges>
+#include <sstream>
+#include <string>
+#include <vector>
 
 namespace solution {
 
@@ -42,18 +49,19 @@ inline std::string solve(Task input) {
     // steps: 1-based
     input.start--;
 
+    const int64_t seedSize = std::ssize(input.seed);
     const auto neededLength = input.start + input.length;
 
-    const auto lengthForStep = [&input](int64_t i) -> int64_t {
-        return input.seed.size() + i * (i + 1) / 2;
+    const auto lengthForStep = [seedSize](int64_t i) -> int64_t {
+        return seedSize + i * (i + 1) / 2;
     };
 
     // i * (i + 1) > (neededLength - input.seed.size()) * 2 >= lenSqrt^2
 
-    int64_t lenSqrt = (int64_t)std::sqrt((neededLength - input.seed.size()) * 2);
+    int64_t lenSqrt = (int64_t)std::sqrt((neededLength - seedSize) * 2);
     lenSqrt = std::max(lenSqrt - 100, (int64_t)1);
-    assert(lenSqrt * (lenSqrt + 1) / 2 + input.seed.size() < neededLength);
-    while (lenSqrt * (lenSqrt + 1) / 2 + input.seed.size() < neededLength) lenSqrt++;
+    assert(lenSqrt * (lenSqrt + 1) / 2 + seedSize < neededLength);
+    while (lenSqrt * (lenSqrt + 1) / 2 + seedSize < neededLength) lenSqrt++;
 
     const auto lastStep = lenSqrt;
     const auto lastLength = lengthForStep(lastStep);
@@ -61,7 +69,7 @@ inline std::string solve(Task input) {
     std::string res;
     for (const int64_t i : std::views::iota(int64_t{0}, input.length)) {
         int64_t pos = input.start + i;
-        for (int64_t step = lastStep, length = lastLength; pos >= input.seed.length(); ) {
+        for (int64_t step = lastStep, length = lastLength; pos >= seedSize; ) {
             assert(step > 0);
             while (pos < length - step) {
                 length -= step;

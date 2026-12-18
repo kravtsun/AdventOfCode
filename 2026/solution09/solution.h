@@ -4,11 +4,12 @@
 #include <array>
 #include <bit>
 #include <climits>
+#include <cstddef>
 #include <cstdint>
-#include <numeric>
 #include <ranges>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace solution {
@@ -197,7 +198,7 @@ private:
 
         for (auto [symbol, shape] : SHAPES) {
             if ((shape & bestMasks.must) != bestMasks.must || (shape & ~bestMasks.allow)) continue;
-            const size_t mark = trail_.size();
+            const std::size_t mark = trail_.size();
             std::vector<int> work, placed;
             if (place(best, symbol, work, placed) && propagate(work, &placed) && consistent(placed) && search(cursor)) {
                 return true;
@@ -219,7 +220,7 @@ private:
         grid_.g[p] = c;
     }
     /// Reverts all trail entries recorded after mark, newest first.
-    void undo(size_t mark) {
+    void undo(std::size_t mark) {
         while (trail_.size() > mark) {
             const auto [kind, idx, old] = trail_.back();
             trail_.pop_back();

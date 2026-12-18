@@ -1,8 +1,15 @@
 #pragma once
 
-#include <bits/stdc++.h>
-
+#include <algorithm>
+#include <cassert>
+#include <cstdint>
+#include <functional>
+#include <limits>
 #include <ranges>
+#include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace solution {
 

@@ -1,6 +1,15 @@
 #pragma once
 
-#include <bits/stdc++.h>
+#include <cassert>
+#include <cmath>
+#include <format>
+#include <map>
+#include <numeric>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace solution {
 

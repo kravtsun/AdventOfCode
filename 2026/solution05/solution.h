@@ -1,6 +1,20 @@
 #pragma once
 
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <cassert>
+#include <cctype>
+#include <climits>
+#include <cstdint>
+#include <functional>
+#include <iterator>
+#include <memory>
+#include <queue>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace solution {
 
@@ -77,8 +91,9 @@ struct Replacer : Processor {
     Replacer(std::string s) {
         std::string l, r;
         bool splitterFound = false;
-        for (int i = 0; i < s.size(); ++i) {
-            if (i > 0 && s[i] == '-' && i + 1 < s.size() && s[i + 1] == '>') {
+        const int n = std::ssize(s);
+        for (int i = 0; i < n; ++i) {
+            if (i > 0 && s[i] == '-' && i + 1 < n && s[i + 1] == '>') {
                 splitterFound = true;
                 i = i + 1; // skip '>'
             } else {
@@ -181,12 +196,13 @@ inline Task parse(const std::vector<std::string> &lines) {
     assert(lines.size() == 1);
     std::vector<std::unique_ptr<Processor>> res;
     auto s = lines[0];
-    for (int i = 0; i < s.size(); ++i) {
+    const int n = std::ssize(s);
+    for (int i = 0; i < n; ++i) {
         if (std::isspace(s[i])) i++;
         assert(s[i] == '[');
         i++;
         int j = i;
-        for (; j < s.size() && s[j] != ']'; ++j);
+        for (; j < n && s[j] != ']'; ++j);
         assert(s[j] == ']');
         auto processorStr = s.substr(i, j - i);
         res.push_back(ProcessorFactory::parse(processorStr));

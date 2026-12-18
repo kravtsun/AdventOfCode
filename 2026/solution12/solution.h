@@ -1,6 +1,19 @@
 #pragma once
 
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <climits>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <queue>
+#include <ranges>
+#include <sstream>
+#include <string>
+#include <tuple>
+#include <utility>
+#include <vector>
 
 namespace solution {
 
@@ -56,7 +69,7 @@ static constexpr int DJ[NDIR] = {0, 0, -1, +1};
 
 static bool isGoodPoint(const Field &field, const std::pair<int, int> &p) {
     return p.first >= 0 && p.second >= 0 &&
-        p.first < field.size() && p.second < field[0].size() &&
+        p.first < static_cast<int>(field.size()) && p.second < static_cast<int>(field[0].size()) &&
         field[p.first][p.second] != '#';
 }
 
@@ -72,7 +85,7 @@ static auto portsAndDistances(const Field &fieldMundane) {
     const auto P = ports.size();
     // port to port distance
     std::vector<std::vector<int64_t>> portsDistance(P, std::vector<int64_t>(P, LLONG_MAX));
-    for (int i = 0; i < P; ++i) {
+    for (size_t i = 0; i < P; ++i) {
         std::queue<pii> q;
         q.push(ports[i]);
         std::vector<std::vector<int64_t>> d(n, std::vector<int64_t>(n, LLONG_MAX));
@@ -90,7 +103,7 @@ static auto portsAndDistances(const Field &fieldMundane) {
             }
         }
 
-        for (int j = 0; j < P; ++j) {
+        for (size_t j = 0; j < P; ++j) {
             portsDistance[i][j] = d[ports[j].first][ports[j].second];
         }
     }

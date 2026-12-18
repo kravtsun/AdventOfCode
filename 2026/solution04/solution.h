@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <functional>
-#include <numeric>
+#include <iterator>
 #include <ranges>
 #include <stdexcept>
 #include <string>
@@ -19,11 +19,12 @@ inline Task parse(const std::vector<std::string> &lines) {
 }
 
 static inline int solveSingle(const std::string &line) {
-    for (int len = 1; len <= line.size(); ++len) {
+    const int n = std::ssize(line);
+    for (int len = 1; len <= n; ++len) {
         auto sub = line.substr(0, len);
         bool isGood = true;
-        for (int i = len; i < line.size(); i += len) {
-            for (int j = 0; j < len && i + j < line.size(); ++j) {
+        for (int i = len; i < n; i += len) {
+            for (int j = 0; j < len && i + j < n; ++j) {
                 if (sub[j] == '?') {
                     sub[j] = line[i + j];
                 } else if (line[i + j] != '?' && line[i + j] != sub[j]) {
