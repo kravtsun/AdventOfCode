@@ -32,7 +32,7 @@ Advent of Code adventures in C++ adventofcode.com/
 
 # 2025 Languages by folder
 
-Solutions can be build into the folder `build` by command `cmake -B build -S .`
+Solutions can be built into the folder `build` by command `cmake -B build -S . -DAOC_YEAR=2025` (the root `CMakeLists.txt` builds one year at a time and defaults to 2026)
 
 - 2025/solution01 - Python3: run with `python3 main.py`
 - 2025/solution02 - Haskell: compile with `ghc ./main.hs` and run with `./main`
@@ -49,7 +49,7 @@ Solutions can be build into the folder `build` by command `cmake -B build -S .`
 
 # 2026 Languages by folder
 
-Requirements: GCC 14 or newer (day 07 uses C++23 deducing this, `this auto& self`; on Ubuntu `sudo apt install g++-14`) and CMake 3.20+ (needed for C++23 mode). GoogleTest is used from the system if installed, otherwise fetched with FetchContent (network needed on the first configure).
+Requirements: GCC 14 or newer (day 07 uses C++23 deducing this, `this auto& self`, and days 04 and 09 use `std::ranges::to`; on Ubuntu `sudo apt install g++-14`) and CMake 3.20+ (needed for C++23 mode). GoogleTest is used from the system if installed, otherwise fetched with FetchContent (network needed on the first configure).
 
 Build all C++ days and run their tests:
 
@@ -57,7 +57,7 @@ Build all C++ days and run their tests:
     cmake --build build -j
     ctest --test-dir build
 
-Each C++ day is a GoogleTest target `y2026_solutionNN_test`. `Sample.*` tests check the puzzle examples; `Real.*` tests run the star on the day's `input.txt` and print the answer. The answers are hidden for passing tests unless you add `-V`, for example `ctest --test-dir build -R 'y2026_solution07.Real' -V`. Not every day has a test for every star (day 07 and day 12 have Part1 only; day 09 has its Part1 tests commented out), and a day is only as complete as its tests, so check the day's `solution.h`.
+Each C++ day is a GoogleTest target `y2026_solutionNN_test`. `Sample.*` tests check the puzzle examples; `Real.*` tests run the star on the day's `input.txt` and print the answer. The answers are hidden for passing tests unless you add `-V`, for example `ctest --test-dir build -R 'y2026_solution07.Real' -V`. Not every day has a test for every star (day 07 has no `Sample.Part2`, only `Real.Part2`; day 12 has Part1 only), and a day is only as complete as its tests, so check the day's `solution.h`.
 
 Python days: `cd 2026/solution01 && python3 main.py` (Python 3, standard library only). The script runs its example tests first, then prints both answers for the `input.txt` next to it.
 
