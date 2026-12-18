@@ -4,6 +4,7 @@
 #include <array>
 #include <bit>
 #include <climits>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
@@ -149,6 +150,10 @@ inline Answer star1(const Input &field) {
     return grid.time();
 }
 
+/// A range of flat tile indices into Grid::g, e.g. views::iota(0, n) or a std::vector<int>.
+template <class R>
+concept IndexRange = std::ranges::input_range<R> && std::same_as<std::ranges::range_value_t<R>, int>;
+
 // Backtracking search for a single loop through every non-'#' tile.
 // State changes are recorded on a trail and undone on backtrack instead of copying the board.
 // Path segments are tracked by their endpoints (partner/len), so closing a loop is detected in O(1).
@@ -281,8 +286,7 @@ private:
     }
 
     /// Checks changed tiles and their neighbours: '.' tiles keep an option, pipes match their neighbours.
-    template <std::ranges::input_range R>
-    bool consistent(R &&changed) const {
+    bool consistent(IndexRange auto &&changed) const {
         const auto ok = [&](int p) {
             if (p < 0 || p >= grid_.size()) return true;
             const char c = grid_.g[p];

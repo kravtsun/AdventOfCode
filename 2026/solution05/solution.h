@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <charconv>
+#include <concepts>
 #include <cstdint>
 #include <functional>
 #include <limits>
@@ -11,6 +12,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -106,7 +108,16 @@ struct Backspace {
     }
 };
 
-using Operation = std::variant<Append, Multiply, Divide, Replace, ToOctal, Backspace>;
+/// One puzzle operation: maps a number to a number, without side effects.
+template <class Op>
+concept NumberOperation =
+    std::regular_invocable<const Op &, Answer> && std::same_as<std::invoke_result_t<const Op &, Answer>, Answer>;
+
+/// A variant of operations; every alternative must be a NumberOperation.
+template <NumberOperation... Ops>
+using OperationOf = std::variant<Ops...>;
+
+using Operation = OperationOf<Append, Multiply, Divide, Replace, ToOctal, Backspace>;
 using Task = std::vector<Operation>;
 
 /// Creates the operation for token s (*N, /N, A->B, oct, bksp or digits); throws on bad input.

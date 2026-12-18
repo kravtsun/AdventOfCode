@@ -4,12 +4,14 @@
 #include <array>
 #include <cassert>
 #include <climits>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <queue>
 #include <ranges>
 #include <stdexcept>
+#include <type_traits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -184,7 +186,12 @@ inline Node pruneDeadPorts(Node node) {
 
 // Composes the node of a room whose n x n cells are given by roomIndex(fieldRecursive),
 // each cell being a square of side fieldSize described by nodes[...].
-template <class RoomIndex>
+/// Maps a room's name character to its index in the room/node vectors.
+template <class F>
+concept RoomIndexer =
+    std::regular_invocable<const F &, char> && std::convertible_to<std::invoke_result_t<const F &, char>, int>;
+
+template <RoomIndexer RoomIndex>
 Node buildRoomNode(const Field &fieldRecursive, const std::vector<Node> &nodes, const int n, const int64_t fieldSize,
                    RoomIndex roomIndex, Scratch &s) {
     using enum Dir;
