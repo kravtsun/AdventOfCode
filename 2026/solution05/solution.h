@@ -9,11 +9,14 @@ inline bool allDigits(const std::string &s) {
 }
 
 struct Processor {
+    /// Virtual destructor so processors can be destroyed through a base pointer.
     virtual ~Processor() = default;
+    /// Applies this button's operation to num and returns the result.
     virtual int64_t process(int64_t num) = 0;
 };
 
 struct Appender : Processor {
+    /// Parses an all-digit token as the number to append; throws otherwise.
     Appender(std::string s) {
         if (!allDigits(s)) {
             throw std::invalid_argument("Appender can only append digits");
@@ -21,6 +24,7 @@ struct Appender : Processor {
         appendNum = std::stoll(s);
     }
 
+    /// Appends appendNum's digits to num (yields appendNum itself when num is 0).
     int64_t process(int64_t num) override {
         if (num == 0) {
             return appendNum;
@@ -35,6 +39,7 @@ struct Appender : Processor {
 };
 
 struct Multiplier : Processor {
+    /// Parses a "*N" token into the factor; throws if it does not start with '*'.
     Multiplier(std::string s) {
         if (!s.starts_with('*')) {
             throw std::invalid_argument("Multiplier must start with '*'");
@@ -42,6 +47,7 @@ struct Multiplier : Processor {
         factor = std::stoll(s.substr(1));
     }
 
+    /// Returns num multiplied by factor.
     int64_t process(int64_t num) override {
         return num * factor;
     }
@@ -50,6 +56,7 @@ struct Multiplier : Processor {
 };
 
 struct Divider : Processor {
+    /// Parses a "/N" token into the divisor; throws if it does not start with '/'.
     Divider(std::string s) {
         if (!s.starts_with('/')) {
             throw std::invalid_argument("Divider must start with '/'");
@@ -57,6 +64,7 @@ struct Divider : Processor {
         divisor = std::stoll(s.substr(1));
     }
 
+    /// Returns num divided by divisor (integer division).
     int64_t process(int64_t num) override {
         return num / divisor;
     }
@@ -65,6 +73,7 @@ struct Divider : Processor {
 };
 
 struct Replacer : Processor {
+    /// Splits an "A->B" token into the from/to digit strings; throws if "->" is missing.
     Replacer(std::string s) {
         std::string l, r;
         bool splitterFound = false;
@@ -86,6 +95,7 @@ struct Replacer : Processor {
         from = l, to = r;
     }
 
+    /// Replaces every occurrence of from with to in num's digits and parses the result.
     int64_t process(int64_t num) override {
         std::string numStr = std::to_string(num);
         std::size_t pos = 0;
@@ -100,11 +110,13 @@ struct Replacer : Processor {
 };
 
 struct OctalConverter : Processor {
+    /// Accepts only the "oct" token; throws otherwise.
     OctalConverter(std::string s) {
         if (s != "oct") {
             throw std::invalid_argument("OctalConverter must be 'oct'");
         }
     }
+    /// Returns num's octal digits read back as a decimal number.
     int64_t process(int64_t num) override {
         std::stringstream ss;
         ss << std::oct << num;
@@ -113,12 +125,14 @@ struct OctalConverter : Processor {
 };
 
 struct Backspacer : Processor {
+    /// Accepts only the "bksp" token; throws otherwise.
     Backspacer(std::string s) {
         if (s != "bksp") {
             throw std::invalid_argument("Backspacer must be 'backspace'");
         }
     }
 
+    /// Drops num's last decimal digit (returns 0 for a single-digit num).
     int64_t process(int64_t num) override {
         std::string numStr = std::to_string(num);
         if (numStr.length() > 1) {
@@ -131,6 +145,7 @@ struct Backspacer : Processor {
 };
 
 struct ProcessorFactory {
+    /// Creates the processor for token s (*N, /N, A->B, oct, bksp or digits); throws on bad input.
     static std::unique_ptr<Processor> parse(std::string s) {
         if (s.front() == '[' || s.back() == ']') {
             throw std::invalid_argument("Processor string must not be enclosed in []");

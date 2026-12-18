@@ -86,17 +86,21 @@ struct Grid {
     std::string g;
     std::array<int, NDIR> off;
 
+    /// Copies the field into a '#'-bordered row-major buffer and precomputes neighbour offsets.
     explicit Grid(const Input &field) : n(field.size()), m(field[0].size()), w(m + 2), g((n + 2) * (m + 2), '#') {
         for (auto [i, row] : field | std::views::enumerate) std::ranges::copy(row, g.begin() + (i + 1) * w + 1);
         for (int k = 0; k < NDIR; ++k) off[k] = DI[k] * w + DJ[k];
     }
+    /// Returns the number of cells in the padded buffer.
     [[nodiscard]] int size() const { return g.size(); }
 
     // Lazy view of the four neighbouring indices (the border guarantees they stay in range for real tiles).
+    /// Returns the indices of p's four neighbours in T, D, L, R order.
     [[nodiscard]] auto neighbours(int p) const {
         return std::views::iota(0, NDIR) | std::views::transform([this, p](int k) { return p + off[k]; });
     }
 
+    /// Sums each pipe's time weight times (1 + row + 1000 * column) over the unpadded field.
     [[nodiscard]] std::int64_t time() const {
         std::int64_t res = 0;
         for (auto [i, j] : std::views::cartesian_product(std::views::iota(0, n), std::views::iota(0, m))) {
@@ -105,6 +109,7 @@ struct Grid {
         return res;
     }
 
+    /// Returns the directions a pipe at p must connect (pipes pointing in) and may take (plus '.').
     [[nodiscard]] Masks masks(int p) const {
         Masks r{0, 0};
         for (int k = 0; k < NDIR; ++k) {
@@ -142,10 +147,12 @@ inline Answer star1(Input field) {
 // Path segments are tracked by their endpoints (partner/len), so closing a loop is detected in O(1).
 class Repairer {
 public:
+    /// Binds to grid and counts the non-'#' tiles the single loop must cover.
     explicit Repairer(Grid &grid) : grid_(grid), partner_(grid.size(), -1), len_(grid.size(), 0) {
         total_ = std::ranges::count_if(grid_.g, [](char c) { return c != '#'; });
     }
 
+    /// Links given pipes, propagates forced tiles, then backtracks; true if a full loop is found.
     [[nodiscard]] bool solve() {
         // Register the tiles given in the input; link each to its already registered upper/left neighbour.
         for (int p = 0; p < grid_.size(); ++p) {
@@ -172,6 +179,7 @@ private:
         int idx, old;
     };
 
+    /// Branches over shapes for the most constrained '.' tile from cursor on; true once none remain.
     bool search(int cursor) {
         while (cursor < grid_.size() && grid_.g[cursor] != '.') ++cursor;
         if (cursor == grid_.size()) return true;
@@ -199,15 +207,18 @@ private:
         return false;
     }
 
+    /// Sets partner_ or len_ at idx to value, recording the old value on the trail.
     void set(Kind kind, int idx, int value) {
         int &ref = kind == Kind::Partner ? partner_[idx] : len_[idx];
         trail_.push_back({kind, idx, ref});
         ref = value;
     }
+    /// Sets tile p to c, recording the old tile on the trail.
     void setTile(int p, char c) {
         trail_.push_back({Kind::Tile, p, grid_.g[p]});
         grid_.g[p] = c;
     }
+    /// Reverts all trail entries recorded after mark, newest first.
     void undo(size_t mark) {
         while (trail_.size() > mark) {
             const auto [kind, idx, old] = trail_.back();
@@ -221,6 +232,7 @@ private:
     }
 
     // Joins two segment ends p and q; false if that closes a loop shorter than the whole board.
+    /// Joins segment ends p and q; if that closes a loop, returns whether it covers every tile.
     bool link(int p, int q) {
         const int a = partner_[p], b = partner_[q];
         if (a == q) return len_[p] == total_;
@@ -232,6 +244,7 @@ private:
         return true;
     }
 
+    /// Puts symbol at p as a new segment, queues '.' neighbours, links pipes; false on early loop.
     bool place(int p, char symbol, std::vector<int> &work, std::vector<int> &placed) {
         setTile(p, symbol);
         set(Kind::Partner, p, p);
@@ -246,6 +259,7 @@ private:
     }
 
     // Worklist propagation of forced tiles; false on contradiction.
+    /// Repeatedly fills '.' tiles whose shape is forced, logging them in placed; false on conflict.
     bool propagate(std::vector<int> &work, std::vector<int> *placed = nullptr) {
         std::vector<int> scratch;
         if (!placed) placed = &scratch;
@@ -263,6 +277,7 @@ private:
     }
 
     // Every damaged tile near a change still has an option, and every placed tile agrees with its neighbours.
+    /// Checks changed tiles and neighbours: '.' tiles keep an option, pipes match their neighbours.
     template <std::ranges::input_range R>
     bool consistent(R &&changed) const {
         const auto ok = [&](int p) {

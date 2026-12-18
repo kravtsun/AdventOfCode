@@ -14,70 +14,89 @@ class PointTmpl {
     static_assert(N > 1, "Number of coordinates should be bigger than 1");
     std::array<T, N> coords;
 
+    /// Constructs a point from an array of coordinates.
     explicit PointTmpl(const std::array<T, N> &arr) : coords(arr) {}
 
+    /// Constructs a 2D point from x and y.
     PointTmpl(T x, T y)
         requires(N == 2)
         : coords({x, y}) {}
 
+    /// Constructs a 3D point from x, y and z.
     PointTmpl(T x, T y, T z)
         requires(N == 3)
         : coords({x, y, z}) {}
 
+    /// Constructs a point with all coordinates set to zero.
     PointTmpl() : coords({0}) {}
 
+    /// Default copy constructor.
     PointTmpl(const PointTmpl &rhs) = default;
 
+    /// Default move constructor.
     PointTmpl(PointTmpl &&rhs) = default;
 
+    /// Default copy assignment.
     PointTmpl &operator=(const PointTmpl &rhs) = default;
 
+    /// Default move assignment.
     PointTmpl &operator=(PointTmpl &&rhs) = default;
 
+    /// Returns the first coordinate (read-only).
     [[nodiscard]] const T &first() const {
         return coords[0];
     }
 
+    /// Returns a mutable reference to the first coordinate.
     T &first() {
         return coords[0];
     }
 
+    /// Returns the second coordinate (read-only).
     [[nodiscard]] const T &second() const {
         return coords[1];
     }
 
+    /// Returns a mutable reference to the second coordinate.
     T &second() {
         return coords[1];
     }
 
+    /// Returns the x (first) coordinate (read-only).
     [[nodiscard]] const T &x() const {
         return coords[0];
     }
 
+    /// Returns a mutable reference to the x (first) coordinate.
     T &x() {
         return coords[0];
     }
 
+    /// Returns the y (second) coordinate (read-only).
     [[nodiscard]] const T &y() const {
         return coords[1];
     }
 
+    /// Returns a mutable reference to the y (second) coordinate.
     T &y() {
         return coords[1];
     }
 
+    /// Returns the z (third) coordinate (read-only).
     [[nodiscard]] const T &z() const
         requires(N >= 2)
     {
         return coords[2];
     }
 
+    /// Returns a mutable reference to the z (third) coordinate.
     T &z()
         requires(N >= 2)
     {
         return coords[2];
     }
 
+    /// Returns the squared length (sum of squared coordinates) as uint64_t; integral T only.
     [[nodiscard]] auto sqr() const {
         static_assert(std::is_integral_v<T>);
         std::uint64_t res = 0;
@@ -87,6 +106,7 @@ class PointTmpl {
         return res;
     }
 
+    /// Returns the squared Euclidean distance to rhs as uint64_t; integral T only.
     [[nodiscard]] auto distSquared(const PointTmpl &rhs) const {
         static_assert(std::is_integral_v<T>);
         std::uint64_t res = 0;
@@ -98,10 +118,12 @@ class PointTmpl {
         return res;
     }
 
+    /// Returns the Euclidean distance to rhs.
     [[nodiscard]] double dist(const PointTmpl &rhs) const {
         return std::sqrt(static_cast<double>(distSquared(rhs)));
     }
 
+    /// Returns a mutable reference to coordinate i; throws if i >= N.
     T &operator[](int i) {
         if (i >= N) {
             throw std::runtime_error(
@@ -111,6 +133,7 @@ class PointTmpl {
         return coords[i];
     }
 
+    /// Returns coordinate i; throws if i >= N.
     const T &operator[](int i) const {
         if (i >= N) {
             throw std::runtime_error(
@@ -123,12 +146,14 @@ class PointTmpl {
     template <typename U, int M>
     friend std::ostream &operator<<(std::ostream &os, const PointTmpl<U, M> &p);
 
+    /// Formats the point as comma-separated coordinates, e.g. "1, 2".
     std::string to_string() const {
         std::ostringstream os;
         os << *this;
         return os.str();
     }
 
+    /// Returns the 2D neighbour with x decreased by one.
     [[nodiscard]] auto left() const
         requires(N == 2)
     {
@@ -137,6 +162,7 @@ class PointTmpl {
         return PointTmpl<T, N>(newCoords);
     }
 
+    /// Returns the 2D neighbour with x increased by one.
     [[nodiscard]] auto right() const
         requires(N == 2)
     {
@@ -145,6 +171,7 @@ class PointTmpl {
         return PointTmpl<T, N>(newCoords);
     }
 
+    /// Returns the 2D neighbour with y decreased by one (one row up).
     [[nodiscard]] auto up() const
         requires(N == 2)
     {
@@ -153,6 +180,7 @@ class PointTmpl {
         return PointTmpl<T, N>(newCoords);
     }
 
+    /// Returns the 2D neighbour with y increased by one (one row down).
     [[nodiscard]] auto down() const
         requires(N == 2)
     {
