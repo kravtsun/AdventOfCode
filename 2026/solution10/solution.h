@@ -41,36 +41,37 @@ inline Answer star1(const Input &fields) {
     for (const auto &field : fields) {
         const int n = field.size();
         const int m = field[0].size();
+        // One multi-source BFS from all shelters gives every cell its distance
+        // to the nearest shelter; then sum it over the robots.
         std::vector<pii> startPositions;
+        std::vector<std::vector<int>> d(n, std::vector<int>(m, INT_MAX));
+        std::queue<pii> q;
         for (auto [i, j] : std::views::cartesian_product(std::views::iota(0, n), std::views::iota(0, m))) {
             if (field[i][j] == '@') {
                 startPositions.emplace_back(i, j);
+            } else if (field[i][j] == 'S') {
+                d[i][j] = 0;
+                q.emplace(i, j);
             }
         }
-        int thisFieldResult = 0;
-        std::vector<std::vector<int>> d(n, std::vector<int>(m, INT_MAX));
-
-        for (auto v : startPositions) {
-            std::queue<pii> q;
-            d[v.first][v.second] = 0;
-            q.push(v);
-            while (!q.empty()) {
-                auto from = q.front();
-                q.pop();
-
-                if (field[from.first][from.second] == 'S') {
-                    thisFieldResult += d[from.first][from.second];
-                    break;
-                }
-
-                for (int k = 0; k < NDIR; ++k) {
-                    pii to{from.first + DI[k], from.second + DJ[k]};
-                    if (isGoodPoint(field, to) && d[to.first][to.second] == INT_MAX) {
-                        d[to.first][to.second] = d[from.first][from.second] + 1;
-                        q.push(to);
-                    }
+        while (!q.empty()) {
+            auto from = q.front();
+            q.pop();
+            for (int k = 0; k < NDIR; ++k) {
+                pii to{from.first + DI[k], from.second + DJ[k]};
+                if (isGoodPoint(field, to) && d[to.first][to.second] == INT_MAX) {
+                    d[to.first][to.second] = d[from.first][from.second] + 1;
+                    q.push(to);
                 }
             }
+        }
+
+        int64_t thisFieldResult = 0;
+        for (auto [i, j] : startPositions) {
+            if (d[i][j] == INT_MAX) {
+                throw std::runtime_error("robot cannot reach any shelter");
+            }
+            thisFieldResult += d[i][j];
         }
         allFieldsResult *= thisFieldResult;
     }
