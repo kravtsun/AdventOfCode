@@ -19,7 +19,7 @@ inline Input parse(const std::vector<std::string> &lines) {
     Input rooms;
     auto readField = [&lines](size_t start) {
         Field field;
-        for (size_t i = start; !lines[i].empty(); ++i) {
+        for (size_t i = start; i < lines.size() && !lines[i].empty(); ++i) {
             field.push_back(lines[i]);
         }
         return field;
