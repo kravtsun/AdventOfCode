@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
 # This software was partially written using Suggestions from GitHub Copilot.
-import os
 import sys
 import unittest
 from collections import Counter
+from pathlib import Path
 
-DIR = os.path.dirname(os.path.abspath(__file__))
-EXAMPLE1 = os.path.join(DIR, "example_input.txt")
-EXAMPLE2 = os.path.join(DIR, "example_input2.txt")
-INPUT = os.path.join(DIR, "input.txt")
+DIR = Path(__file__).resolve().parent
+EXAMPLE1 = DIR / "example_input.txt"
+EXAMPLE2 = DIR / "example_input2.txt"
+INPUT = DIR / "input.txt"
 
 CHARS = "roygbv"
 STAR2_ORDER = "rvbgyo"
 
 
-def read_lines(filepath: str):
+def read_lines(filepath: Path) -> list[str]:
     with open(filepath) as fin:
         return [line.strip() for line in fin if line.strip()]
 
 
-def star1_line(line: str):
+def star1_line(line: str) -> int:
     res = 0
     pos = 0
     for c in line:
@@ -32,7 +32,7 @@ def star1_line(line: str):
     return res
 
 
-def star2_line(line: str):
+def star2_line(line: str) -> int:
     cnt = Counter(line)
     res = 0
     prev_pos = 0
@@ -48,11 +48,11 @@ def star2_line(line: str):
     return res
 
 
-def star1(filepath: str):
+def star1(filepath: Path) -> list[int]:
     return [star1_line(line) for line in read_lines(filepath)]
 
 
-def star2(filepath: str):
+def star2(filepath: Path) -> list[int]:
     return [star2_line(line) for line in read_lines(filepath)]
 
 

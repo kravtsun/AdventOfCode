@@ -1,0 +1,115 @@
+#pragma once
+// Shared GoogleTest harness for the per-day test.cpp files.
+//
+// A day's test.cpp is just:
+//     #include "aoc_utils/aoc_test.h"
+//     #include "solution.h"
+//     AOC_TEST_DAY(solution)        // Sample.Part1/Part2 + Real.Part1/Part2
+// or, for days that only have some of the tests, the individual macros
+// AOC_TEST_SAMPLE(solution, N) / AOC_TEST_REAL(solution, N).
+//
+// The solution namespace must provide parse(lines) and star1/star2(parsed).
+// Sample.PartK  : every example_answer_starK_N.txt / example_input_starK_N.txt pair
+//                 (a star-specific input wins over the shared example_input_N.txt).
+// Real.PartK    : runs on input.txt, prints "[ answer   ] PartK: ..." (skipped if absent).
+
+#include <algorithm>
+#include <filesystem>
+#include <format>
+#include <fstream>
+#include <iterator>
+#include <print>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <string>
+#include <string_view>
+
+#include <gtest/gtest.h>
+
+#include "aoc_utils/io_helpers.h"
+
+namespace aoc_test {
+
+namespace fs = std::filesystem;
+
+inline std::string trim(const std::string &s) {
+    constexpr auto kSpace = " \t\r\n";
+    const auto first = s.find_first_not_of(kSpace);
+    if (first == std::string::npos) return "";
+    const auto last = s.find_last_not_of(kSpace);
+    return s.substr(first, last - first + 1);
+}
+
+template <class T>
+std::string to_text(const T &answer) {
+    if constexpr (std::formattable<T, char>) {
+        return std::format("{}", answer);
+    } else {
+        std::ostringstream os;
+        os << answer;
+        return os.str();
+    }
+}
+
+template <class Parse, class Star>
+void check_sample(const fs::path &input_path, const fs::path &answer_path, Parse parse,
+                  Star star) {
+    ASSERT_TRUE(fs::exists(input_path)) << "missing sample input: " << input_path;
+    ASSERT_TRUE(fs::exists(answer_path)) << "missing expected answer: " << answer_path;
+
+    std::ifstream answer_in{answer_path};
+    const std::string expected{std::istreambuf_iterator<char>{answer_in}, {}};
+    ASSERT_FALSE(trim(expected).empty()) << "empty expected answer: " << answer_path;
+
+    const auto input = parse(aoc_utils::read_lines(input_path));
+    EXPECT_EQ(to_text(star(input)), trim(expected));
+}
+
+template <class Parse, class Star>
+void check_samples(const fs::path &dir, int star_no, Parse parse, Star star) {
+    const auto star_tag = std::format("star{}", star_no);
+    const std::regex pattern{"example_(input|answer)_" + star_tag + "_([0-9]+)\\.txt"};
+    std::set<int> indices;
+    for (const auto &entry : fs::directory_iterator{dir}) {
+        std::smatch match;
+        const auto name = entry.path().filename().string();
+        if (std::regex_match(name, match, pattern)) {
+            indices.insert(std::stoi(match[2].str()));
+        }
+    }
+    for (const int index : indices) {
+        const auto answer_path = dir / std::format("example_answer_{}_{}.txt", star_tag, index);
+        auto input_path = dir / std::format("example_input_{}_{}.txt", star_tag, index);
+        if (!fs::exists(input_path)) input_path = dir / std::format("example_input_{}.txt", index);
+        const auto input_name = input_path.filename().string();
+        std::println("[ sample   ] Part{}: {}", star_no, input_name);
+        SCOPED_TRACE(input_name);
+        EXPECT_NO_THROW(check_sample(input_path, answer_path, parse, star));
+    }
+}
+
+template <class Parse, class Star>
+void run_real(const fs::path &dir, int star_no, Parse parse, Star star) {
+    const auto path = dir / "input.txt";
+    if (!fs::exists(path) || fs::file_size(path) == 0) {
+        GTEST_SKIP() << "no puzzle input in " << path;
+    }
+    const auto input = parse(aoc_utils::read_lines(path));
+    std::println("[ answer   ] Part{}: {}", star_no, to_text(star(input)));
+}
+
+}  // namespace aoc_test
+
+#define AOC_TEST_SAMPLE(NS, K)                                                           \
+    TEST(Sample, Part##K) {                                                              \
+        aoc_test::check_samples(SOLUTION_DIR, K, NS::parse, NS::star##K);                \
+    }
+
+#define AOC_TEST_REAL(NS, K)                                                             \
+    TEST(Real, Part##K) {                                                                \
+        aoc_test::run_real(SOLUTION_DIR, K, NS::parse, NS::star##K);                     \
+    }
+
+#define AOC_TEST_DAY(NS) \
+    AOC_TEST_SAMPLE(NS, 1) AOC_TEST_SAMPLE(NS, 2) AOC_TEST_REAL(NS, 1) AOC_TEST_REAL(NS, 2)

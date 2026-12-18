@@ -1,28 +1,28 @@
 #!/usr/bin/env python3
 # This software was partially written using Suggestions from GitHub Copilot.
-import os
 import sys
 import unittest
 from collections import Counter
 from math import prod
+from pathlib import Path
 
-DIR = os.path.dirname(os.path.abspath(__file__))
-EXAMPLE = os.path.join(DIR, "example_input.txt")
-INPUT = os.path.join(DIR, "input.txt")
+DIR = Path(__file__).resolve().parent
+EXAMPLE = DIR / "example_input.txt"
+INPUT = DIR / "input.txt"
 
 
-def read_counts(filepath: str):
+def read_counts(filepath: Path) -> list[tuple[int, int]]:
     with open(filepath) as fin:
         counts = Counter(int(x) for x in fin.read().split())
     # sorted by (count, number)
     return sorted((cnt, num) for num, cnt in counts.items())
 
 
-def star1(filepath: str):
+def star1(filepath: Path) -> int:
     return prod(num for _, num in read_counts(filepath)[-3:])
 
 
-def star2(filepath: str):
+def star2(filepath: Path) -> int:
     return prod(num for _, num in read_counts(filepath)[:3])
 
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <iosfwd>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -30,14 +31,14 @@ class Field {
     [[nodiscard]] int width() const;
 
     /// Returns the underlying grid rows.
-    [[nodiscard]] const std::vector<std::string> &get_lines() const;;
+    [[nodiscard]] const std::vector<std::string> &get_lines() const;
 
     /// Returns the first cell (row-major) holding symbol; throws if there is none.
     [[nodiscard]] Point symbol_location(char symbol) const;
 
    private:
     std::vector<std::string> lines;
-    /// Asserts the grid is non-empty and throws if any row width differs from the first.
+    /// Throws if the grid is empty or if any row width differs from the first.
     void checkLines() const;
 };
 

@@ -1,12 +1,13 @@
 #pragma once
 
 #include <algorithm>
-#include <cassert>
+#include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <ranges>
-#include <sstream>
+#include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace solution {
@@ -18,86 +19,77 @@ struct Task {
     int64_t start, length;
 };
 
-inline Task parse(const std::vector<std::string> &lines) {
-    std::istringstream is{lines[0]};
-    std::string tmp;
-    is >> tmp;
-    assert(tmp == "Seed:");
-    is >> tmp;
-    auto seed = tmp;
+namespace detail {
 
-    std::istringstream is1{lines[1]};
-    is1 >> tmp;
-    assert(tmp == "Password");
-    is1 >> tmp;
-    assert(tmp == "start:");
-    is1 >> tmp;
-    auto start = std::stoi(tmp);
-
-    std::istringstream is2{lines[2]};
-    is2 >> tmp;
-    assert(tmp == "Password");
-    is2 >> tmp;
-    assert(tmp == "length:");
-    is2 >> tmp;
-    auto length = std::stoi(tmp);
-    return Task{seed, start, length};
+inline std::string_view valueAfter(const std::vector<std::string> &lines, size_t index, std::string_view prefix) {
+    if (index >= lines.size()) throw std::invalid_argument("Missing input line " + std::to_string(index + 1));
+    std::string_view line = lines[index];
+    if (!line.starts_with(prefix)) {
+        throw std::invalid_argument("Expected line starting with '" + std::string(prefix) + "': " + lines[index]);
+    }
+    line.remove_prefix(prefix.size());
+    line.remove_prefix(std::min(line.find_first_not_of(' '), line.size()));
+    return line;
 }
 
-inline std::string solve(Task input) {
-    // indexes: 0-based
-    // steps: 1-based
-    input.start--;
-
-    const int64_t seedSize = std::ssize(input.seed);
-    const auto neededLength = input.start + input.length;
-
-    const auto lengthForStep = [seedSize](int64_t i) -> int64_t {
-        return seedSize + i * (i + 1) / 2;
-    };
-
-    if (neededLength <= seedSize) {
-        return input.seed.substr(input.start, input.length);
+inline int64_t numberAfter(const std::vector<std::string> &lines, size_t index, std::string_view prefix) {
+    const auto text = valueAfter(lines, index, prefix);
+    int64_t value{};
+    const auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (ec != std::errc{} || end != text.data() + text.size()) {
+        throw std::invalid_argument("Invalid number: " + std::string(text));
     }
+    return value;
+}
 
-    // i * (i + 1) > (neededLength - input.seed.size()) * 2 >= lenSqrt^2
+// Smallest t >= 0 with seedSize + t * (t + 1) / 2 > pos, for pos >= seedSize.
+inline int64_t stepContaining(int64_t seedSize, int64_t pos) {
+    const auto lengthAfter = [seedSize](int64_t t) { return seedSize + t * (t + 1) / 2; };
+    auto t = static_cast<int64_t>(std::sqrt(2.0 * static_cast<double>(pos - seedSize)));
+    while (t > 0 && lengthAfter(t - 1) > pos) --t;
+    while (lengthAfter(t) <= pos) ++t;
+    return t;
+}
 
-    int64_t lenSqrt = (int64_t)std::sqrt((neededLength - seedSize) * 2);
-    lenSqrt = std::max(lenSqrt - 100, (int64_t)0);
-    assert(lenSqrt * (lenSqrt + 1) / 2 + seedSize < neededLength);
-    while (lenSqrt * (lenSqrt + 1) / 2 + seedSize < neededLength) lenSqrt++;
+// The string starts as the seed; step t (1-based) then appends t characters: the t characters
+// starting at index t - 1 of the string built so far, reversed. Returns `length` characters from 1-based `start`.
+inline std::string solve(const Task &task, int64_t start) {
+    if (task.seed.empty()) throw std::invalid_argument("Seed must not be empty");
+    if (start < 1) throw std::invalid_argument("Password start must be positive");
+    if (task.length <= 0) return {};
 
-    const auto lastStep = lenSqrt;
-    const auto lastLength = lengthForStep(lastStep);
-
+    const int64_t seedSize = std::ssize(task.seed);
     std::string res;
-    for (const int64_t i : std::views::iota(int64_t{0}, input.length)) {
-        int64_t pos = input.start + i;
-        for (int64_t step = lastStep, length = lastLength; pos >= seedSize; ) {
-            assert(step > 0);
-            while (pos < length - step) {
-                length -= step;
-                step--;
-            }
-            auto posInAppend = pos - (length - step);
-            auto posInTaken = step - posInAppend - 1;
-
+    res.reserve(task.length);
+    for (const int64_t i : std::views::iota(int64_t{0}, task.length)) {
+        int64_t pos = start - 1 + i;
+        while (pos >= seedSize) {
+            const int64_t step = stepContaining(seedSize, pos);
+            const int64_t posInAppend = pos - (seedSize + step * (step - 1) / 2);
+            const int64_t posInTaken = step - posInAppend - 1;
             pos = step - 1 + posInTaken;
-            length -= step;
-            step--;
         }
-        res += input.seed[pos];
+        res += task.seed[pos];
     }
     return res;
 }
 
-inline Answer star1(const Task &input) {
-    return solve(input);
+} // namespace detail
+
+inline Task parse(const std::vector<std::string> &lines) {
+    return Task{
+        std::string(detail::valueAfter(lines, 0, "Seed:")),
+        detail::numberAfter(lines, 1, "Password start:"),
+        detail::numberAfter(lines, 2, "Password length:"),
+    };
 }
 
-inline Answer star2(Task input) {
-    input.start += 100'000'000'000'000LL;
-    return solve(input);
+inline Answer star1(const Task &input) {
+    return detail::solve(input, input.start);
+}
+
+inline Answer star2(const Task &input) {
+    return detail::solve(input, input.start + 100'000'000'000'000LL);
 }
 
 } // namespace solution

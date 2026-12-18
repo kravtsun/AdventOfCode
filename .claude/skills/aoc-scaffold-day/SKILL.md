@@ -5,7 +5,7 @@ description: Scaffold a new Advent of Code C++ solution from a pasted puzzle sta
 
 # AoC day scaffolding (C++)
 
-Applies to repos laid out like `kravtsun/AdventOfCode`: root `CMakeLists.txt` that adds `aoc_utils` and `<year>/`; `<year>/CMakeLists.txt` that `add_subdirectory(solutionNN)`; the only target per solution is `y<year>_solutionNN_test`. If the repo does not look like that, stop and ask the user instead of improvising.
+Applies to repos laid out like `kravtsun/AdventOfCode`: root `CMakeLists.txt` that adds `aoc_utils` and `<year>/`; `<year>/CMakeLists.txt` that calls `aoc_add_day(NN)` for each day in its `foreach(day ...)` list (older years: `add_subdirectory(solutionNN)` with a per-day CMakeLists.txt); the only target per solution is `y<year>_solutionNN_test`. If the repo does not look like that, stop and ask the user instead of improvising.
 
 This skill **creates files on request**. It does not solve the puzzle. Leave `star1`/`star2` as stubs (the user implements them) unless the user explicitly asks for a solution.
 
@@ -15,7 +15,7 @@ This skill **creates files on request**. It does not solve the puzzle. Leave `st
    ```bash
    python3 .claude/skills/aoc-scaffold-day/scaffold_day.py new [--year YYYY] [--day N]
    ```
-   Year defaults to the highest `<year>/` folder with a `CMakeLists.txt`; day defaults to the next free `solutionNN`. The script is idempotent about repo-level setup (GoogleTest block in the root `CMakeLists.txt`, `add_subdirectory` line in the year `CMakeLists.txt`) and refuses to overwrite an existing solution folder. It prints the created paths.
+   Year defaults to the highest `<year>/` folder with a `CMakeLists.txt`; day defaults to the next free `solutionNN`. The script is idempotent about repo-level setup (GoogleTest block in the root `CMakeLists.txt`, day number in the year `CMakeLists.txt`) and refuses to overwrite an existing solution folder. It prints the created paths.
    After scaffolding, create an empty `<year>/solutionNN/input.txt` for the user's puzzle input. Never overwrite an existing `input.txt`.
 
 2. **Extract samples from the pasted statement** (your job; use the `create` tool, never shell redirection). Include every distinct example with an expected answer for the part being tested.
@@ -35,7 +35,7 @@ This skill **creates files on request**. It does not solve the puzzle. Leave `st
    cmake --build build --target y<year>_solutionNN_test
    ctest --test-dir build -R '^y<year>_solutionNN\.' --verbose
    ```
-   Test names are `y<year>_solutionNN.Sample.Part1` and `...Part2`; each logs every discovered example input filename, including passing examples. The sample tests discover numbered per-star inputs/answers; if no sample files are registered for a star, that star's sample test has no examples to check. Use a fresh build directory if the existing build was configured with another compiler. The generated test target uses C++23. The first configure downloads GoogleTest unless a system GTest is found; `-DAOC_BUILD_TESTS=OFF` skips tests entirely. CTest does not rebuild: rebuild the `_test` target before `ctest`.
+   Test names are `y<year>_solutionNN.Sample.Part1` and `...Part2`; each logs every discovered example input filename, including passing examples. The sample tests discover numbered per-star inputs/answers; if no sample files are registered for a star, that star's sample test has no examples to check. Use a fresh build directory if the existing build was configured with another compiler. The generated test target uses C++26 (`-std=c++2c` via `aoc_add_day`) in years that define `aoc_add_day`, and C++23 with the per-day `CMakeLists.txt` template otherwise. The first configure downloads GoogleTest unless a system GTest is found; `-DAOC_BUILD_TESTS=OFF` skips tests entirely. CTest does not rebuild: rebuild the `_test` target before `ctest`.
 
 5. Tell the user: files created, which parts have samples, test status (red as expected), and that the answers for the real puzzle input come from the `Real.Part1`/`Real.Part2` tests of the same test target (printed as `[ answer   ] PartN: ...`; skipped while `input.txt` is empty; the user supplies its contents). There is no separate executable.
 
@@ -43,7 +43,7 @@ This skill **creates files on request**. It does not solve the puzzle. Leave `st
 
 ```
 <year>/solutionNN/
-  CMakeLists.txt        # <target>_test only (GoogleTest, gtest_discover_tests)
+  CMakeLists.txt        # only for years without aoc_add_day(); <target>_test only
   solution.h            # parse / star1 / star2 (header-only, namespace solution)
   test.cpp              # Sample.Part1/Part2 (data-driven from example_* files) + Real.Part1/Part2 (input.txt)
   input.txt             # empty placeholder for the user's puzzle input
@@ -54,7 +54,7 @@ This skill **creates files on request**. It does not solve the puzzle. Leave `st
   example_answer_star2_2.txt
 ```
 
-`test.cpp` is generic and needs no edits when examples or part 2 arrive. Each part discovers sample numbers from the matching `example_input_starK_N.txt` and `example_answer_starK_N.txt` files, prefers a star-specific input, and falls back to the shared `example_input_N.txt`. It logs each discovered input and checks all discovered samples even if one fails or throws. A registered sample with a missing input or answer, an empty answer file, or a stub that throws fails the test. CTest shows logs from passing tests with `--verbose`.
+`test.cpp` is a few lines on top of the shared `aoc_utils/aoc_test.h` harness (`AOC_TEST_DAY(solution)`) and needs no edits when examples or part 2 arrive. Each part discovers sample numbers from the matching `example_input_starK_N.txt` and `example_answer_starK_N.txt` files, prefers a star-specific input, and falls back to the shared `example_input_N.txt`. It logs each discovered input and checks all discovered samples even if one fails or throws. A registered sample with a missing input or answer, an empty answer file, or a stub that throws fails the test. CTest shows logs from passing tests with `--verbose`.
 
 ## Adding part 2 later
 

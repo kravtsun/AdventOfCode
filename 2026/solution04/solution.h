@@ -5,7 +5,6 @@
 #include <functional>
 #include <iterator>
 #include <ranges>
-#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -18,33 +17,35 @@ inline Task parse(const std::vector<std::string> &lines) {
     return lines;
 }
 
-static inline int solveSingle(const std::string &line) {
+[[nodiscard]] inline int solveSingle(const std::string &line) {
     const int n = std::ssize(line);
-    for (int len = 1; len <= n; ++len) {
-        auto sub = line.substr(0, len);
+    std::string sub(n, '?');
+    for (int len = 1; len < n; ++len) {
+        std::fill_n(sub.begin(), len, '?');
         bool isGood = true;
-        for (int i = len; i < n; i += len) {
-            for (int j = 0; j < len && i + j < n; ++j) {
-                if (sub[j] == '?') {
-                    sub[j] = line[i + j];
-                } else if (line[i + j] != '?' && line[i + j] != sub[j]) {
-                    isGood = false;
-                    break;
-                }
+        // j == i % len, kept as a wrapping counter: a modulo per character doubles the run time.
+        for (int i = 0, j = 0; i < n && isGood; ++i, ++j) {
+            if (j == len) j = 0;
+            if (line[i] == '?') continue;
+            char &slot = sub[j];
+            if (slot == '?') {
+                slot = line[i];
+            } else {
+                isGood = slot == line[i];
             }
         }
         if (isGood) {
             return len;
         }
     }
-    throw std::logic_error("Should not get here");
+    return n;
 }
 
-inline Answer star1(const Task &input) {
+[[nodiscard]] inline Answer star1(const Task &input) {
     return std::ranges::fold_left(input | std::views::transform(solveSingle), Answer{0}, std::plus<>{});
 }
 
-inline Answer star2(const Task &input) {
+[[nodiscard]] inline Answer star2(const Task &input) {
     return solveSingle(input | std::views::join | std::ranges::to<std::string>());
 }
 

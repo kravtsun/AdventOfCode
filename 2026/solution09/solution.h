@@ -23,41 +23,40 @@ inline Input parse(const std::vector<std::string> &lines) {
 }
 
 // Directions T, D, L, R as bits 0..3; reverse(k) == k ^ 1.
-static constexpr int NDIR = 4;
-static constexpr int DI[] = {-1, +1, 0, 0};
-static constexpr int DJ[] = {0, 0, -1, +1};
+inline constexpr int NDIR = 4;
+inline constexpr int DI[] = {-1, +1, 0, 0};
+inline constexpr int DJ[] = {0, 0, -1, +1};
 
-[[nodiscard]] static constexpr int reverseDir(int k) {
+[[nodiscard]] constexpr int reverseDir(int k) {
     return k ^ 1;
 }
 
-// Shapes in the order the old std::map<char, Trace> iterated them ('-' < '7' < 'F' < 'J' < 'L' < '|'),
-// so the search tries branches in the same order as before.
-static constexpr std::array<std::pair<char, std::uint8_t>, 6> SHAPES = {{
+// The six two-exit pipe shapes as direction masks, in the order the search tries them.
+inline constexpr std::array<std::pair<char, std::uint8_t>, 6> SHAPES = {{
     {'-', 0b1100}, {'7', 0b0110}, {'F', 0b1010}, {'J', 0b0101}, {'L', 0b1001}, {'|', 0b0011},
 }};
 
-static constexpr auto MASK = [] consteval {
+inline constexpr auto MASK = [] consteval {
     std::array<std::uint8_t, 256> t{};
     for (auto [c, m] : SHAPES) t[static_cast<unsigned char>(c)] = m;
     return t;
 }();
-static constexpr auto SYMBOL = [] consteval {
+inline constexpr auto SYMBOL = [] consteval {
     std::array<char, 16> t{};
     for (auto [c, m] : SHAPES) t[m] = c;
     return t;
 }();
 
-[[nodiscard]] static constexpr unsigned maskOf(char c) {
+[[nodiscard]] constexpr unsigned maskOf(char c) {
     return MASK[static_cast<unsigned char>(c)];
 }
 
 // True if the pipe at c has an exit in direction k.
-[[nodiscard]] static constexpr bool hasExit(char c, int k) {
+[[nodiscard]] constexpr bool hasExit(char c, int k) {
     return maskOf(c) >> k & 1u;
 }
 
-[[nodiscard]] static constexpr std::int64_t timeOf(char c) {
+[[nodiscard]] constexpr std::int64_t timeOf(char c) {
     switch (c) {
         case '|': return 2;
         case '-': return 3;
@@ -70,7 +69,7 @@ static constexpr auto SYMBOL = [] consteval {
 }
 
 // Number of two-exit shapes s with must <= s <= allow.
-[[nodiscard]] static constexpr int shapeCount(unsigned must, unsigned allow) {
+[[nodiscard]] constexpr int shapeCount(unsigned must, unsigned allow) {
     const int need = 2 - std::popcount(must);
     const int available = std::popcount(allow & ~must);
     if (need < 0 || need > available) return 0;
@@ -81,6 +80,11 @@ static constexpr auto SYMBOL = [] consteval {
 struct Masks {
     unsigned must, allow;
 };
+
+// The pipe shape (as a direction mask) that a '.' tile is forced into, or 0 if it is not forced yet.
+[[nodiscard]] constexpr unsigned forcedShape(Masks m) {
+    return std::popcount(m.must) == 2 ? m.must : std::popcount(m.allow) == 2 ? m.allow : 0;
+}
 
 // Field padded with a '#' border, stored row-major in one string.
 struct Grid {
@@ -99,8 +103,7 @@ struct Grid {
     /// Returns the number of cells in the padded buffer.
     [[nodiscard]] int size() const { return g.size(); }
 
-    // Lazy view of the four neighbouring indices (the border guarantees they stay in range for real tiles).
-    /// Returns the indices of p's four neighbours in T, D, L, R order.
+    /// Returns the indices of p's four neighbours in T, D, L, R order (the border keeps them in range for real tiles).
     [[nodiscard]] auto neighbours(int p) const {
         return std::views::iota(0, NDIR) | std::views::transform([this, p](int k) { return p + off[k]; });
     }
@@ -127,7 +130,7 @@ struct Grid {
     }
 };
 
-inline Answer star1(Input field) {
+inline Answer star1(const Input &field) {
     Grid grid(field);
     auto stack = std::views::iota(0, grid.size()) | std::views::reverse |
                  std::views::filter([&](int p) { return grid.g[p] == '.'; }) | std::ranges::to<std::vector>();
@@ -135,9 +138,9 @@ inline Answer star1(Input field) {
         const int p = stack.back();
         stack.pop_back();
         if (grid.g[p] != '.') continue;
-        const auto [must, allow] = grid.masks(p);
-        if (std::popcount(must) > 2) throw std::logic_error("too many connections");
-        const unsigned shape = std::popcount(must) == 2 ? must : std::popcount(allow) == 2 ? allow : 0;
+        const auto masks = grid.masks(p);
+        if (std::popcount(masks.must) > 2) throw std::logic_error("too many connections");
+        const unsigned shape = forcedShape(masks);
         if (!shape) continue;
         grid.g[p] = SYMBOL[shape];
         for (const int q : grid.neighbours(p)) {
@@ -236,8 +239,7 @@ private:
         }
     }
 
-    // Joins two segment ends p and q; false if that closes a loop shorter than the whole board.
-    /// Joins segment ends p and q; if that closes a loop, returns whether it covers every tile.
+    /// Joins segment ends p and q; if that closes a loop, returns whether it covers every tile (a shorter loop is a dead end).
     bool link(int p, int q) {
         const int a = partner_[p], b = partner_[q];
         if (a == q) return len_[p] == total_;
@@ -263,8 +265,7 @@ private:
         return true;
     }
 
-    // Worklist propagation of forced tiles; false on contradiction.
-    /// Repeatedly fills '.' tiles whose shape is forced, logging them in placed; false on conflict.
+    /// Worklist propagation: fills '.' tiles whose shape is forced, logging them in placed; false on conflict.
     bool propagate(std::vector<int> &work, std::vector<int> *placed = nullptr) {
         std::vector<int> scratch;
         if (!placed) placed = &scratch;
@@ -272,17 +273,15 @@ private:
             const int p = work.back();
             work.pop_back();
             if (grid_.g[p] != '.') continue;
-            const auto [must, allow] = grid_.masks(p);
-            const int nConn = std::popcount(must);
-            if (nConn > 2) return false;
-            const unsigned shape = nConn == 2 ? must : std::popcount(allow) == 2 ? allow : 0;
+            const auto masks = grid_.masks(p);
+            if (std::popcount(masks.must) > 2) return false;
+            const unsigned shape = forcedShape(masks);
             if (shape && !place(p, SYMBOL[shape], work, *placed)) return false;
         }
         return true;
     }
 
-    // Every damaged tile near a change still has an option, and every placed tile agrees with its neighbours.
-    /// Checks changed tiles and neighbours: '.' tiles keep an option, pipes match their neighbours.
+    /// Checks changed tiles and their neighbours: '.' tiles keep an option, pipes match their neighbours.
     template <std::ranges::input_range R>
     bool consistent(R &&changed) const {
         const auto ok = [&](int p) {
@@ -305,7 +304,7 @@ private:
     int total_;
 };
 
-inline Answer star2(Input field) {
+inline Answer star2(const Input &field) {
     Grid grid(field);
     if (!Repairer(grid).solve()) {
         throw std::logic_error("cycle not found");

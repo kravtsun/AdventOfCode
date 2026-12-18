@@ -1,5 +1,5 @@
 #include "aoc_utils/field.h"
-#include <cassert>
+#include <ostream>
 
 namespace aoc_utils {
 
@@ -48,7 +48,9 @@ Field::Point Field::symbol_location(char symbol) const {
 }
 
 void Field::checkLines() const {
-    assert(!lines.empty());
+    if (lines.empty()) {
+        throw std::runtime_error("Field must not be empty");
+    }
     auto w = lines[0].size();
     for (const auto &l : lines) {
         if (l.size() != w) {
@@ -59,7 +61,7 @@ void Field::checkLines() const {
 
 std::ostream &operator<<(std::ostream &os, const Field &f) {
     for (const auto& line : f.get_lines()) {
-        os << line << std::endl;
+        os << line << '\n';
     }
     return os;
 }

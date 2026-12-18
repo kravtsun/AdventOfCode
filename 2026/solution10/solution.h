@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <iterator>
 #include <ranges>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -22,9 +23,9 @@ using Input = std::vector<Field>;
 using Answer = std::int64_t;
 using pii = std::pair<int, int>;
 
-static inline auto isGoodPoint(const Field &field, const pii &p) {
-    const int n = field.size();
-    const int m = field[0].size();
+inline bool isGoodPoint(const Field &field, const pii &p) {
+    const int n = static_cast<int>(field.size());
+    const int m = static_cast<int>(field[0].size());
     return p.first >= 0 && p.first < n && p.second >= 0 && p.second < m && field[p.first][p.second] != '#';
 }
 
@@ -55,7 +56,8 @@ struct Grid {
     std::vector<int> toShelter;  // BFS distance to the nearest shelter, INT_MAX if unreachable
 
     /// Builds the per-direction step table and BFS distances to the nearest shelter.
-    explicit Grid(const Field &field) : n(field.size()), m(field[0].size()), step(n * m * NDIR), toShelter(n * m, INT_MAX) {
+    explicit Grid(const Field &field)
+        : n(static_cast<int>(field.size())), m(static_cast<int>(field[0].size())), step(n * m * NDIR), toShelter(n * m, INT_MAX) {
         for (const auto &row : field) {
             if (std::ssize(row) != m) throw std::invalid_argument("Field rows must all have the same length");
         }
@@ -121,7 +123,7 @@ inline Answer star2(const Input &fields) {
             if (field[i][j] == '@') start.push_back(static_cast<uint16_t>(i * m + j));
             if (field[i][j] == 'S') ++shelters;
         }
-        if ((int)start.size() > shelters) throw std::logic_error("more robots than shelters");
+        if (std::ssize(start) > shelters) throw std::logic_error("more robots than shelters");
         const size_t R = start.size();
         if (R == 0) {
             allFieldsResult *= 0;
@@ -147,7 +149,7 @@ inline Answer star2(const Input &fields) {
         for (int c0 = 0; c0 < n * m; ++c0) {
             if (field[c0 / m][c0 % m] == '#' || comp[c0] >= 0) continue;
             auto &cs = compCells.emplace_back();
-            comp[c0] = compCells.size() - 1;
+            comp[c0] = static_cast<int>(compCells.size()) - 1;
             cs.push_back(c0);
             for (size_t head = 0; head < cs.size(); ++head) {
                 for (int k = 0; k < NDIR; ++k) {
@@ -158,7 +160,7 @@ inline Answer star2(const Input &fields) {
                     }
                 }
             }
-            for (size_t t = 0; t < cs.size(); ++t) local[cs[t]] = t;
+            for (const auto [t, c] : std::views::enumerate(cs)) local[c] = static_cast<int>(t);
         }
         std::vector<int> robotOfComp(compCells.size(), -1);
         bool independent = R >= 3;  // with two robots the pair table is the whole search
@@ -181,7 +183,7 @@ inline Answer star2(const Input &fields) {
                 for (size_t b = a + 1; b < R; ++b) {
                     const auto &ca = compCells[robotComp[a]];
                     const auto &cb = compCells[robotComp[b]];
-                    const int sb = cb.size();
+                    const int sb = static_cast<int>(cb.size());
                     auto &table = pairDist[a * R + b];
                     table.assign(ca.size() * sb, UINT16_MAX);
                     std::vector<int> bfs;
@@ -190,7 +192,7 @@ inline Answer star2(const Input &fields) {
                         for (int y = 0; y < sb; ++y) {
                             if (grid.toShelter[cb[y]] != 0) continue;
                             table[x * sb + y] = 0;
-                            bfs.push_back(x * sb + y);
+                            bfs.push_back(static_cast<int>(x) * sb + y);
                         }
                     }
                     for (size_t head = 0; head < bfs.size(); ++head) {
@@ -219,7 +221,7 @@ inline Answer star2(const Input &fields) {
             int best = h;
             for (size_t a = 0; a < R; ++a) {
                 for (size_t b = a + 1; b < R; ++b) {
-                    const int sb = compCells[robotComp[b]].size();
+                    const int sb = static_cast<int>(compCells[robotComp[b]].size());
                     const int v = pairDist[a * R + b][local[robotAt[a]] * sb + local[robotAt[b]]];
                     if (v == UINT16_MAX) return INT_MAX;  // this pair can never be sheltered together
                     best = std::max(best, v);
@@ -241,10 +243,7 @@ inline Answer star2(const Input &fields) {
             return h ^ (h >> 32);
         };
         const auto sameCells = [&](const uint16_t *a, const uint16_t *b) {
-            for (size_t r = 0; r < R; ++r) {
-                if (a[r] != b[r]) return false;
-            }
-            return true;
+            return std::ranges::equal(std::span{a, R}, std::span{b, R});
         };
         // Returns the slot holding the state, or the empty slot where it belongs.
         const auto slotOf = [&](const uint16_t *cells, uint64_t h) {
@@ -256,7 +255,7 @@ inline Answer star2(const Input &fields) {
             return slot;
         };
         const auto addState = [&](const uint16_t *cells, uint64_t h, size_t slot, int d) {
-            const int id = dist.size();
+            const int id = static_cast<int>(dist.size());
             pool.insert(pool.end(), cells, cells + R);
             dist.push_back(d);
             hashes.push_back(h);
@@ -264,7 +263,7 @@ inline Answer star2(const Input &fields) {
             if (2 * dist.size() > table.size()) {  // keep load factor <= 1/2
                 std::vector<int> bigger(table.size() * 2, -1);
                 mask = bigger.size() - 1;
-                for (int s = 0; s < (int)dist.size(); ++s) {
+                for (int s = 0; s < std::ssize(dist); ++s) {
                     size_t pos = hashes[s] & mask;
                     while (bigger[pos] >= 0) pos = (pos + 1) & mask;
                     bigger[pos] = s;
@@ -281,7 +280,7 @@ inline Answer star2(const Input &fields) {
             addState(start.data(), h0, slotOf(start.data(), h0), 0);
         }
         // A* with a bucket queue indexed by f = g + h (f never decreases: h is consistent).
-        std::vector<std::vector<int>> buckets(heuristic(start.data()) + 1);
+        std::vector<std::vector<int>> buckets(static_cast<size_t>(heuristic(start.data())) + 1);
         buckets.back().push_back(0);
 
         int thisFieldResult = -1;
@@ -290,10 +289,10 @@ inline Answer star2(const Input &fields) {
         for (size_t f = 0; f < buckets.size() && thisFieldResult < 0; ++f) {
             for (size_t idx = 0; idx < buckets[f].size(); ++idx) {
                 const int id = buckets[f][idx];
-                for (size_t r = 0; r < R; ++r) cells[r] = pool[id * R + r];
+                std::ranges::copy_n(pool.begin() + id * R, R, cells.begin());
                 const int d = dist[id];
                 const int h = heuristic(cells.data());
-                if (d + h != (int)f) continue;  // stale entry
+                if (d + h != static_cast<int>(f)) continue;  // stale entry
                 if (h == 0) {  // every robot is on a shelter
                     thisFieldResult = d;
                     break;
@@ -304,7 +303,7 @@ inline Answer star2(const Input &fields) {
                     // by (row, column), so that is ascending order for up/left and
                     // descending order for down/right; robots that tie (same row for
                     // up/down) never compete for a tile.
-                    for (size_t r = 0; r < R; ++r) next[r] = cells[r];
+                    std::ranges::copy(cells, next.begin());
                     for (auto c : next) occupied[c] = 1;
                     const bool forward = DI[k] + DJ[k] < 0;
                     for (size_t t = 0; t < R; ++t) {
@@ -316,14 +315,8 @@ inline Answer star2(const Input &fields) {
                         c = static_cast<uint16_t>(to);
                     }
                     for (auto c : next) occupied[c] = 0;
-                    // Only vertical moves can reorder the cells; insertion sort is
-                    // cheap on the nearly sorted result.
-                    for (size_t a = 1; a < R; ++a) {
-                        const auto v = next[a];
-                        size_t b = a;
-                        for (; b > 0 && next[b - 1] > v; --b) next[b] = next[b - 1];
-                        next[b] = v;
-                    }
+                    // Only vertical moves can reorder the cells; the result is nearly sorted.
+                    std::ranges::sort(next);
                     const int nh = heuristic(next.data());
                     if (nh == INT_MAX) continue;  // robots never leave their component, so this is a dead state
                     const uint64_t nhash = hashOf(next.data());
@@ -335,7 +328,7 @@ inline Answer star2(const Input &fields) {
                     } else {
                         nid = addState(next.data(), nhash, slot, d + 1);
                     }
-                    const size_t nf = d + 1 + nh;
+                    const size_t nf = static_cast<size_t>(d + 1 + nh);
                     if (nf >= buckets.size()) buckets.resize(nf + 1);
                     buckets[nf].push_back(nid);
                 }

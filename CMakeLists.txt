@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.20)
-project(AdventOfCode)
+project(AdventOfCode LANGUAGES CXX)
 
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+	set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
+# 2026 sources use C++26 (set in 2026/CMakeLists.txt); 2025 stays on C++23.
 set(CMAKE_CXX_STANDARD 23)
 
 # aoc-scaffold-day: GoogleTest for per-solution sample tests

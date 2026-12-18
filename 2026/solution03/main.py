@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 # This software was partially written using Suggestions from GitHub Copilot.
-import os
 import re
 import sys
 import unittest
+from pathlib import Path
 
-DIR = os.path.dirname(os.path.abspath(__file__))
-INPUT = os.path.join(DIR, "input.txt")
-
-
-def read_lines(filepath: str):
-    with open(filepath) as fin:
-        return fin.read().splitlines()
+DIR = Path(__file__).resolve().parent
+INPUT = DIR / "input.txt"
 
 
-def star1(filepath: str):
+def read_lines(filepath: Path) -> list[str]:
+    return filepath.read_text().splitlines()
+
+
+def star1(filepath: Path) -> int:
     lines = read_lines(filepath)
     h, w = len(lines), len(lines[0])
     res = 0
@@ -32,7 +31,7 @@ def star1(filepath: str):
     return res
 
 
-def star2(filepath: str):
+def star2(filepath: Path) -> int:
     lines = read_lines(filepath)
     h, w = len(lines), len(lines[0])
     res = 0
@@ -57,18 +56,17 @@ def star2(filepath: str):
 
 
 class ExampleTest(unittest.TestCase):
-    def check(self, star_no: int, star):
+    def check(self, star_no: int, star) -> None:
         pattern = re.compile(rf"example_answer_star{star_no}_(\d+)\.txt")
-        indices = sorted(int(m.group(1)) for name in os.listdir(DIR)
-                         if (m := pattern.fullmatch(name)))
+        indices = sorted(int(m.group(1)) for path in DIR.iterdir()
+                         if (m := pattern.fullmatch(path.name)))
         self.assertTrue(indices)
         for n in indices:
-            input_path = os.path.join(DIR, f"example_input_star{star_no}_{n}.txt")
-            if not os.path.exists(input_path):
-                input_path = os.path.join(DIR, f"example_input_{n}.txt")
-            with open(os.path.join(DIR, f"example_answer_star{star_no}_{n}.txt")) as fin:
-                expected = fin.read().strip()
-            with self.subTest(sample=os.path.basename(input_path)):
+            input_path = DIR / f"example_input_star{star_no}_{n}.txt"
+            if not input_path.exists():
+                input_path = DIR / f"example_input_{n}.txt"
+            expected = (DIR / f"example_answer_star{star_no}_{n}.txt").read_text().strip()
+            with self.subTest(sample=input_path.name):
                 self.assertEqual(str(star(input_path)), expected)
 
     def test_star1(self):

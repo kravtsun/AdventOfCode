@@ -12,7 +12,8 @@ from pathlib import Path
 SKILL_DIR = Path(__file__).resolve().parent
 TEMPLATES = SKILL_DIR / "templates"
 GTEST_MARKER = "AOC_BUILD_TESTS"
-FILES = ["CMakeLists.txt", "solution.h", "test.cpp"]
+FILES = ["solution.h", "test.cpp"]
+LEGACY_FILES = ["CMakeLists.txt", *FILES]  # years without an aoc_add_day() helper
 
 
 def fail(msg: str) -> None:
@@ -64,9 +65,23 @@ def ensure_root_gtest(repo: Path) -> bool:
     return True
 
 
-def register_subdirectory(year_dir: Path, name: str) -> bool:
+def uses_aoc_add_day(year_dir: Path) -> bool:
+    return "aoc_add_day(" in (year_dir / "CMakeLists.txt").read_text()
+
+
+def register_subdirectory(year_dir: Path, name: str, nn: str) -> bool:
     cmake = year_dir / "CMakeLists.txt"
     text = cmake.read_text()
+    if uses_aoc_add_day(year_dir):
+        # The year CMakeLists.txt loops `foreach(day 04 05 ...)` over aoc_add_day().
+        m = re.search(r"^foreach\(day ([0-9 ]+)\)", text, re.M)
+        if not m:
+            fail(f"cannot find `foreach(day ...)` list in {cmake}")
+        days = m.group(1).split()
+        if nn in days:
+            return False
+        cmake.write_text(text[:m.start(1)] + " ".join(days + [nn]) + text[m.end(1):])
+        return True
     line = f"add_subdirectory({name})"
     if line in text:
         return False
@@ -90,15 +105,16 @@ def cmd_new(args: argparse.Namespace) -> None:
         fail(f"{dest} already exists; refusing to overwrite")
 
     dest.mkdir()
-    for fname in FILES:
+    files = FILES if uses_aoc_add_day(year_dir) else LEGACY_FILES
+    for fname in files:
         text = render((TEMPLATES / fname).read_text(), YEAR=year, NN=nn, DAY=str(day))
         (dest / fname).write_text(text)
 
     gtest_added = ensure_root_gtest(repo)
-    registered = register_subdirectory(year_dir, name)
+    registered = register_subdirectory(year_dir, name, nn)
 
-    print(f"created {dest}: {', '.join(FILES)}")
-    print(f"{'added' if registered else 'already had'} add_subdirectory({name}) in {year_dir / 'CMakeLists.txt'}")
+    print(f"created {dest}: {', '.join(files)}")
+    print(f"{'added' if registered else 'already had'} {name} in {year_dir / 'CMakeLists.txt'}")
     if gtest_added:
         print(f"added GoogleTest setup (option {GTEST_MARKER}) to {repo / 'CMakeLists.txt'}")
     print(f"test target (the only target): y{year}_{name}_test")
