@@ -100,163 +100,179 @@ static auto portsAndDistances(const Field &fieldMundane) {
 
 inline Answer star1(const Input &rooms) {
     const int n = rooms.front().fieldMundane.size();
-    std::map<char, size_t> nameToRoomIndex;
-
+    std::array<int, 256> nameToRoomIndex;
+    nameToRoomIndex.fill(-1);
     for (size_t r = 0; r < rooms.size(); ++r) {
-        nameToRoomIndex[rooms[r].name] = r;
+        nameToRoomIndex[static_cast<unsigned char>(rooms[r].name)] = r;
     }
 
+    // Ports of a node are given in coordinates local to that node's square of side fieldSize;
+    // dist is a flat ports.size() x ports.size() matrix (LLONG_MAX = unreachable).
     struct Node {
         vpii ports;
-        std::vector<std::vector<int64_t>> portsDistance; // ports.size() x ports.size()
+        std::vector<int64_t> dist;
+    };
+
+    static constexpr auto portToDir = [](const int64_t fieldSize, const pii &p) {
+        if (p.first == 0) return UP;
+        if (p.first == fieldSize - 1) return DOWN;
+        if (p.second == 0) return LEFT;
+        assert(p.second == fieldSize - 1);
+        return RIGHT;
     };
 
     std::vector<Node> nodes(rooms.size());
-    for (int r = 0; r < rooms.size(); ++r) {
-        auto [portsVector, portsDistance] = portsAndDistances(rooms[r].fieldMundane);
-        assert(portsDistance.size() == portsVector.size() && portsDistance[0].size() == portsVector.size());
-        nodes[r] = Node{portsVector, portsDistance};
+    for (size_t r = 0; r < rooms.size(); ++r) {
+        auto [ports, pd] = portsAndDistances(rooms[r].fieldMundane);
+        // Corner ports would make the composed graph ambiguous; the inputs have none.
+        for (const auto &p : ports) {
+            assert(!((p.first == 0 || p.first == n - 1) && (p.second == 0 || p.second == n - 1)));
+        }
+        const auto P = ports.size();
+        nodes[r].ports = ports;
+        nodes[r].dist.resize(P * P);
+        for (size_t i = 0; i < P; ++i)
+            for (size_t j = 0; j < P; ++j) nodes[r].dist[i * P + j] = pd[i][j];
     }
 
-    static constexpr auto portToDir = [](const int64_t fieldSize, const pii &p) {
-        assert(p.first == 0 || p.second == 0 || p.first == fieldSize - 1 || p.second == fieldSize - 1);
-        if (p.first == 0) {
-            return UP;
-        } else if (p.first == fieldSize - 1) {
-            return DOWN;
-        } else if (p.second == 0) {
-            return LEFT;
-        } else if (p.second == fieldSize - 1) {
-            return RIGHT;
-        } else {
-            assert(false);
+    constexpr int LEVELS = 9;
+    const int target = nameToRoomIndex['T'];
+
+    // needed[L] = rooms whose node must be built at level L (only 'T' at the last level).
+    std::vector<std::vector<char>> needed(LEVELS, std::vector<char>(rooms.size(), 0));
+    needed[LEVELS - 1][target] = 1;
+    for (int L = LEVELS - 1; L > 0; --L) {
+        for (size_t r = 0; r < rooms.size(); ++r) {
+            if (!needed[L][r]) continue;
+            for (const auto &row : rooms[r].fieldRecursive)
+                for (char c : row) needed[L - 1][nameToRoomIndex[static_cast<unsigned char>(c)]] = 1;
         }
-    };
+    }
 
-    auto leftToRightDistance = [&nodes, &rooms, &nameToRoomIndex](int64_t fieldSize)
-    {
-        const auto r = nameToRoomIndex.at('T');
-        const auto &room = rooms[r];
-
-        assert(room.name == 'T');
-        const auto &node = nodes[r];
-        const auto &ports = node.ports;
-
-        int64_t res = LLONG_MAX;
-
-        for (int ip1 = 0; ip1 < ports.size(); ++ip1) {
-            const auto &p1 = ports[ip1];
-            if (portToDir(fieldSize, p1) != LEFT) continue;
-            for (int ip2 = 0; ip2 < ports.size(); ++ip2) {
-                const auto &p2 = ports[ip2];
-                if (portToDir(fieldSize, p2) != RIGHT) continue;
-                if (nodes[r].portsDistance[ip1][ip2] != LLONG_MAX) {
-                    res = std::min(res, nodes[r].portsDistance[ip1][ip2]);
-                }
-            }
-        }
-        return res;
-    };
-
-    using Index = pii;
+    const int cells = n * n;
+    std::vector<int> base(cells + 1), cellRoom(cells);
+    std::vector<std::vector<std::pair<int, int64_t>>> adj;
+    std::vector<int64_t> d;
+    using QItem = std::pair<int64_t, int>;
+    std::priority_queue<QItem, std::vector<QItem>, std::greater<>> pq;
 
     int64_t fieldSize = n;
-    for (int level = 0; level < 9; ++level) {
+    for (int level = 0; level < LEVELS; ++level) {
         std::vector<Node> newNodes(rooms.size());
-
         const int64_t newFieldSize = fieldSize * n;
-        const auto isNewPort = [newFieldSize](Index p) {
-            const auto [i, j] = p;
-            return i == 0 || i == newFieldSize - 1 || j == 0 || j == newFieldSize - 1;
-        };
 
-        const auto portIndex = [fieldSize](int iSubroom, int jSubroom, const pii &p) -> Index {
-            return {iSubroom * fieldSize + p.first, jSubroom * fieldSize + p.second};
-        };
-
-        for (int r = 0; r < rooms.size(); ++r) {
+        for (size_t r = 0; r < rooms.size(); ++r) {
+            if (!needed[level][r]) continue;
             const auto &fieldRecursive = rooms[r].fieldRecursive;
-            assert(rooms[r].fieldRecursive.size() == n && rooms[r].fieldRecursive[0].size() == n);
-            std::map<Index, std::vector<std::pair<Index, int64_t>>> g;
-            for (int iSubroom = 0; iSubroom < n; ++iSubroom) {
-                for (int jSubroom = 0; jSubroom < n; ++jSubroom) {
-                    const auto &subroomName = fieldRecursive[iSubroom][jSubroom];
-                    const auto subroomIndex = nameToRoomIndex.at(subroomName);
-                    const Node &subNode = nodes[subroomIndex];
 
-                    for (int ip1 = 0; ip1 < subNode.ports.size(); ++ip1) {
-                        const auto &p1 = subNode.ports[ip1];
-                        const auto p1Index = portIndex(iSubroom, jSubroom, p1);
-                        for (int ip2 = ip1 + 1; ip2 < subNode.ports.size(); ++ip2) {
-                            const auto p2 = subNode.ports[ip2];
-                            const auto p2Index = portIndex(iSubroom, jSubroom, p2);
-                            const auto distance = subNode.portsDistance[ip1][ip2];
-                            if (distance == LLONG_MAX) continue;
-                            g[p1Index].emplace_back(p2Index, distance);
-                            g[p2Index].emplace_back(p1Index, distance);
-                        }
+            // Dense ids: node id = base[cell] + port index within that subroom.
+            base[0] = 0;
+            for (int c = 0; c < cells; ++c) {
+                cellRoom[c] = nameToRoomIndex[static_cast<unsigned char>(fieldRecursive[c / n][c % n])];
+                base[c + 1] = base[c] + nodes[cellRoom[c]].ports.size();
+            }
+            const int N = base[cells];
+            if (static_cast<int>(adj.size()) < N) adj.resize(N);
+            for (int v = 0; v < N; ++v) adj[v].clear();
+
+            std::vector<std::pair<pii, int>> newPorts; // global position, node id
+            for (int c = 0; c < cells; ++c) {
+                const int iS = c / n, jS = c % n;
+                const Node &sub = nodes[cellRoom[c]];
+                const int P = sub.ports.size();
+                for (int a = 0; a < P; ++a) {
+                    for (int b = 0; b < P; ++b) {
+                        const auto w = sub.dist[a * P + b];
+                        if (a != b && w != LLONG_MAX) adj[base[c] + a].emplace_back(base[c] + b, w);
                     }
-
-                    for (const auto &p1 : subNode.ports) {
-                        const auto p1Index = portIndex(iSubroom, jSubroom, p1);
-                        const auto p1i = iSubroom * fieldSize + p1.first;
-                        const auto p1j = jSubroom * fieldSize + p1.second;
-                        const auto p1Dir = portToDir(fieldSize, p1);
-
-                        pii p{p1i + DI[p1Dir], p1j + DJ[p1Dir]};
-                        if (p.first >= 0 && p.second >= 0 && p.first < newFieldSize && p.second < newFieldSize) {
-                            g[p1Index].emplace_back(p, 1);
-                            g[p].emplace_back(p1Index, 1);
+                    const auto &p = sub.ports[a];
+                    const auto dir = portToDir(fieldSize, p);
+                    const int iN = iS + DI[dir], jN = jS + DJ[dir];
+                    if (iN < 0 || jN < 0 || iN >= n || jN >= n) {
+                        newPorts.push_back({{iS * fieldSize + p.first, jS * fieldSize + p.second}, base[c] + a});
+                        continue;
+                    }
+                    // Local coordinates of the cell just across the boundary, inside the neighbour.
+                    pii q = p;
+                    if (dir == UP) q.first = fieldSize - 1;
+                    else if (dir == DOWN) q.first = 0;
+                    else if (dir == LEFT) q.second = fieldSize - 1;
+                    else q.second = 0;
+                    const int cN = iN * n + jN;
+                    const auto &np = nodes[cellRoom[cN]].ports;
+                    for (size_t k = 0; k < np.size(); ++k) {
+                        if (np[k] == q) {
+                            adj[base[c] + a].emplace_back(base[cN] + k, 1);
+                            break;
                         }
                     }
                 }
             }
+            std::sort(newPorts.begin(), newPorts.end());
 
-            std::vector<Index> newPorts;
+            const int NP = newPorts.size();
+            Node &out = newNodes[r];
+            out.ports.resize(NP);
+            out.dist.assign(NP * NP, LLONG_MAX);
+            for (int k = 0; k < NP; ++k) out.ports[k] = newPorts[k].first;
 
-            for (const auto &[from, tos] : g) {
-                assert(!tos.empty());
-                if (isNewPort(from)) {
-                    newPorts.push_back(from);
-                }
-            }
-            std::vector<std::vector<int64_t>> newPortsDistance(newPorts.size(), std::vector<int64_t>(newPorts.size(), LLONG_MAX));
-
-            for (int p1 = 0; p1 < newPorts.size(); ++p1) {
-                const auto p1Index = newPorts[p1];
-                std::map<Index, int64_t> d;
-                d[p1Index] = 0;
-                std::set<std::pair<int64_t, Index>> q; // distance, node
-                q.emplace(0, p1Index);
-
-                while (!q.empty()) {
-                    auto [distance, v] = *q.begin();
-                    q.erase(q.begin());
-                    assert(d[v] == distance);
-                    if (g.count(v)) {
-                        for (auto [to, toDistance] : g[v]) {
-                            if (d.count(to) == 0 || d[v] + toDistance < d[to]) {
-                                q.erase(std::make_pair(d[to], to));
-                                d[to] = d[v] + toDistance;
-                                q.emplace(d[to], to);
-                            }
+            d.assign(N, LLONG_MAX);
+            for (int s = 0; s < NP; ++s) {
+                std::fill(d.begin(), d.begin() + N, LLONG_MAX);
+                d[newPorts[s].second] = 0;
+                pq.emplace(0, newPorts[s].second);
+                while (!pq.empty()) {
+                    const auto [dv, v] = pq.top();
+                    pq.pop();
+                    if (dv != d[v]) continue;
+                    for (const auto &[to, w] : adj[v]) {
+                        if (dv + w < d[to]) {
+                            d[to] = dv + w;
+                            pq.emplace(d[to], to);
                         }
                     }
                 }
-                for (int p2 = 0; p2 < newPorts.size(); ++p2) {
-                    const auto toIndex = newPorts[p2];
-                    if (d.count(toIndex)) {
-                        newPortsDistance[p1][p2] = d.at(toIndex);
+                for (int t = 0; t < NP; ++t) out.dist[s * NP + t] = d[newPorts[t].second];
+            }
+
+            // A port that reaches no other port can only be entered and left the same way:
+            // useless for any shortest path one level up, so drop it (keeps port counts flat).
+            std::vector<int> keep;
+            for (int a = 0; a < NP; ++a) {
+                for (int b = 0; b < NP; ++b) {
+                    if (a != b && out.dist[a * NP + b] != LLONG_MAX) {
+                        keep.push_back(a);
+                        break;
                     }
                 }
             }
-            newNodes[r] = Node{newPorts, newPortsDistance};
+            if (static_cast<int>(keep.size()) != NP) {
+                const int K = keep.size();
+                Node pruned;
+                pruned.ports.resize(K);
+                pruned.dist.resize(K * K);
+                for (int a = 0; a < K; ++a) {
+                    pruned.ports[a] = out.ports[keep[a]];
+                    for (int b = 0; b < K; ++b) pruned.dist[a * K + b] = out.dist[keep[a] * NP + keep[b]];
+                }
+                out = std::move(pruned);
+            }
         }
         fieldSize = newFieldSize;
-        nodes = newNodes;
+        nodes = std::move(newNodes);
     }
 
-    return leftToRightDistance(fieldSize);
+    const Node &node = nodes[target];
+    const int P = node.ports.size();
+    int64_t res = LLONG_MAX;
+    for (int a = 0; a < P; ++a) {
+        if (portToDir(fieldSize, node.ports[a]) != LEFT) continue;
+        for (int b = 0; b < P; ++b) {
+            if (portToDir(fieldSize, node.ports[b]) != RIGHT) continue;
+            res = std::min(res, node.dist[a * P + b]);
+        }
+    }
+    return res;
 }
 
 } // namespace solution
