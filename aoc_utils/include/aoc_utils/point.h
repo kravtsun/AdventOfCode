@@ -3,6 +3,8 @@
 
 #include <array>
 #include <cmath>
+#include <compare>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -14,10 +16,15 @@
 #include <type_traits>
 
 namespace aoc_utils {
-template <typename T = int, int N = 2>
+
+/// A type usable as a point coordinate: any built-in integer or floating-point type.
+template <typename T>
+concept PointCoordinate = std::integral<T> || std::floating_point<T>;
+
+template <PointCoordinate T = int, int N = 2>
+    requires(N > 1)
 class PointTmpl {
    public:
-    static_assert(N > 1, "Number of coordinates should be bigger than 1");
     std::array<T, N> coords;
 
     /// Constructs a point from an array of coordinates.
@@ -103,8 +110,9 @@ class PointTmpl {
     }
 
     /// Returns the squared length (sum of squared coordinates) as uint64_t; integral T only.
-    [[nodiscard]] auto sqr() const {
-        static_assert(std::is_integral_v<T>);
+    [[nodiscard]] auto sqr() const
+        requires std::integral<T>
+    {
         std::uint64_t res = 0;
         for (int i = 0; i < N; ++i) {
             res += coords[i] * coords[i];
@@ -113,8 +121,9 @@ class PointTmpl {
     }
 
     /// Returns the squared Euclidean distance to rhs as uint64_t; integral T only.
-    [[nodiscard]] auto distSquared(const PointTmpl &rhs) const {
-        static_assert(std::is_integral_v<T>);
+    [[nodiscard]] auto distSquared(const PointTmpl &rhs) const
+        requires std::integral<T>
+    {
         std::uint64_t res = 0;
         for (int i = 0; i < N; ++i) {
             auto coords_diff =
@@ -149,7 +158,12 @@ class PointTmpl {
         return coords[i];
     }
 
-    template <typename U, int M>
+    /// Lexicographic comparison by coordinates; also provides <, <=, >, >= and !=.
+    auto operator<=>(const PointTmpl &rhs) const = default;
+    bool operator==(const PointTmpl &rhs) const = default;
+
+    template <PointCoordinate U, int M>
+        requires(M > 1)
     friend std::ostream &operator<<(std::ostream &os, const PointTmpl<U, M> &p);
 
     /// Formats the point as comma-separated coordinates, e.g. "1, 2".
@@ -196,7 +210,8 @@ class PointTmpl {
     }
 };
 
-template <typename T, int N>
+template <PointCoordinate T, int N>
+    requires(N > 1)
 std::ostream &operator<<(std::ostream &os, const PointTmpl<T, N> &p) {
     for (int i = 0; i < N; ++i) {
         if (i) {
@@ -236,41 +251,21 @@ PointTmpl<T, N> midpoint(const PointTmpl<T, N> &a, const PointTmpl<T, N> &b) {
     return res;
 }
 
-template<typename T, int N, typename MultiplierType>
-PointTmpl<MultiplierType, N> operator*(const PointTmpl<T, N> &lhs, const MultiplierType x) {
-    PointTmpl<MultiplierType, N> res;
+/// Scales every coordinate by x; the result uses the common type, so int * double gives a double point.
+template <PointCoordinate T, int N, PointCoordinate M>
+PointTmpl<std::common_type_t<T, M>, N> operator*(const PointTmpl<T, N> &lhs, const M x) {
+    PointTmpl<std::common_type_t<T, M>, N> res;
     for (int i = 0; i < N; ++i) {
         res[i] = lhs[i] * x;
     }
     return res;
 }
 
-template<typename T, int N>
-bool operator<(const PointTmpl<T, N> &lhs, const PointTmpl<T, N> &rhs) {
-    for (int i = 0; i < N; ++i) {
-        if (lhs[i] != rhs[i]) return lhs[i] < rhs[i];
-    }
-    return false;
-}
-
-template<typename T, int N>
-bool operator==(const PointTmpl<T, N> &lhs, const PointTmpl<T, N> &rhs) {
-    for (int i = 0; i < N; ++i) {
-        if (lhs[i] != rhs[i]) return false;
-    }
-    return true;
-}
-
-
-template<typename T, int N>
-bool operator!=(const PointTmpl<T, N> &lhs, const PointTmpl<T, N> &rhs) {
-    return !(lhs == rhs);
-}
-
 }  // namespace aoc_utils
 
 /// Lets PointTmpl be a key of unordered containers.
-template <typename T, int N>
+template <aoc_utils::PointCoordinate T, int N>
+    requires(N > 1)
 struct std::hash<aoc_utils::PointTmpl<T, N>> {
     std::size_t operator()(const aoc_utils::PointTmpl<T, N> &p) const noexcept {
         std::size_t h = 0;

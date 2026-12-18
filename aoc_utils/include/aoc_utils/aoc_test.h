@@ -14,9 +14,11 @@
 // Real.PartK    : runs on input.txt, prints "[ answer   ] PartK: ..." (skipped if absent).
 
 #include <algorithm>
+#include <concepts>
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <print>
 #include <regex>
@@ -24,6 +26,8 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <type_traits>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -41,7 +45,24 @@ inline std::string trim(const std::string &s) {
     return s.substr(first, last - first + 1);
 }
 
+/// An answer the harness can print: std::format-able, or at least writable to an ostream.
 template <class T>
+concept Printable = std::formattable<T, char> || requires(std::ostream &os, const T &t) { os << t; };
+
+/// A day's parse(): turns the input lines into a non-void parsed value.
+template <class P>
+concept Parser = std::invocable<P, std::vector<std::string>> &&
+                 !std::is_void_v<std::invoke_result_t<P, std::vector<std::string>>>;
+
+template <Parser P>
+using parsed_t = std::remove_cvref_t<std::invoke_result_t<P, std::vector<std::string>>>;
+
+/// A day's star1/star2 for parser P: takes parse()'s result and returns a Printable answer.
+template <class S, class P>
+concept StarFor = Parser<P> && std::invocable<S, const parsed_t<P> &> &&
+                  Printable<std::remove_cvref_t<std::invoke_result_t<S, const parsed_t<P> &>>>;
+
+template <Printable T>
 std::string to_text(const T &answer) {
     if constexpr (std::formattable<T, char>) {
         return std::format("{}", answer);
@@ -52,7 +73,7 @@ std::string to_text(const T &answer) {
     }
 }
 
-template <class Parse, class Star>
+template <Parser Parse, StarFor<Parse> Star>
 void check_sample(const fs::path &input_path, const fs::path &answer_path, Parse parse,
                   Star star) {
     ASSERT_TRUE(fs::exists(input_path)) << "missing sample input: " << input_path;
@@ -66,7 +87,7 @@ void check_sample(const fs::path &input_path, const fs::path &answer_path, Parse
     EXPECT_EQ(to_text(star(input)), trim(expected));
 }
 
-template <class Parse, class Star>
+template <Parser Parse, StarFor<Parse> Star>
 void check_samples(const fs::path &dir, int star_no, Parse parse, Star star) {
     const auto star_tag = std::format("star{}", star_no);
     const std::regex pattern{"example_(input|answer)_" + star_tag + "_([0-9]+)\\.txt"};
@@ -89,7 +110,7 @@ void check_samples(const fs::path &dir, int star_no, Parse parse, Star star) {
     }
 }
 
-template <class Parse, class Star>
+template <Parser Parse, StarFor<Parse> Star>
 void run_real(const fs::path &dir, int star_no, Parse parse, Star star) {
     const auto path = dir / "input.txt";
     if (!fs::exists(path) || fs::file_size(path) == 0) {
