@@ -4,6 +4,7 @@ add_library(aoc_utils
     include/aoc_utils/io_helpers.h
     include/aoc_utils/point.h
     include/aoc_utils/field.h
+    include/aoc_utils/grid.h
     include/aoc_utils/aoc_test.h
     src/field.cpp)
 

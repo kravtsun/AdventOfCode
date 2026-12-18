@@ -13,6 +13,8 @@
 #include <utility>
 #include <vector>
 
+#include "aoc_utils/grid.h"
+
 namespace solution {
 
 using Input = std::vector<std::string>;
@@ -22,14 +24,11 @@ inline Input parse(const std::vector<std::string> &lines) {
     return lines;
 }
 
-// Directions T, D, L, R as bits 0..3; reverse(k) == k ^ 1.
-inline constexpr int NDIR = 4;
-inline constexpr int DI[] = {-1, +1, 0, 0};
-inline constexpr int DJ[] = {0, 0, -1, +1};
-
-[[nodiscard]] constexpr int reverseDir(int k) {
-    return k ^ 1;
-}
+// Directions T, D, L, R (aoc_utils::grid order) as bits 0..3.
+using aoc_utils::grid::DI;
+using aoc_utils::grid::DJ;
+using aoc_utils::grid::NDIR;
+using aoc_utils::grid::reverse_dir;
 
 // The six two-exit pipe shapes as direction masks, in the order the search tries them.
 inline constexpr std::array<std::pair<char, std::uint8_t>, 6> SHAPES = {{
@@ -111,7 +110,7 @@ struct Grid {
     /// Sums each pipe's time weight times (1 + row + 1000 * column) over the unpadded field.
     [[nodiscard]] std::int64_t time() const {
         std::int64_t res = 0;
-        for (auto [i, j] : std::views::cartesian_product(std::views::iota(0, n), std::views::iota(0, m))) {
+        for (auto [i, j] : aoc_utils::grid::cells(n, m)) {
             res += timeOf(g[(i + 1) * w + j + 1]) * (1 + i + j * 1000);
         }
         return res;
@@ -122,7 +121,7 @@ struct Grid {
         Masks r{0, 0};
         for (int k = 0; k < NDIR; ++k) {
             const char nb = g[p + off[k]];
-            r.must |= unsigned(hasExit(nb, reverseDir(k))) << k;
+            r.must |= unsigned(hasExit(nb, reverse_dir(k))) << k;
             r.allow |= unsigned(nb == '.') << k;
         }
         r.allow |= r.must;
@@ -169,7 +168,7 @@ public:
             len_[p] = 1;
             for (int k : {0, 2}) {
                 const int q = p + grid_.off[k];
-                if (hasExit(grid_.g[p], k) && hasExit(grid_.g[q], reverseDir(k)) && !link(p, q)) return false;
+                if (hasExit(grid_.g[p], k) && hasExit(grid_.g[q], reverse_dir(k)) && !link(p, q)) return false;
             }
         }
         auto work = std::views::iota(0, grid_.size()) | std::views::reverse |
@@ -260,7 +259,7 @@ private:
         for (int k = 0; k < NDIR; ++k) {
             const int q = p + grid_.off[k];
             if (grid_.g[q] == '.') work.push_back(q);
-            else if (hasExit(symbol, k) && hasExit(grid_.g[q], reverseDir(k)) && !link(p, q)) return false;
+            else if (hasExit(symbol, k) && hasExit(grid_.g[q], reverse_dir(k)) && !link(p, q)) return false;
         }
         return true;
     }

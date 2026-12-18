@@ -2,10 +2,16 @@
 #pragma once
 
 #include <array>
-#include <iostream>
-#include <sstream>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <iostream>
+#include <numeric>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <type_traits>
 
 namespace aoc_utils {
 template <typename T = int, int N = 2>
@@ -211,6 +217,25 @@ PointTmpl<T, N> operator+(const PointTmpl<T, N> &lhs, const PointTmpl<T, N> &rhs
     return res;
 }
 
+template<typename T, int N>
+PointTmpl<T, N> operator-(const PointTmpl<T, N> &lhs, const PointTmpl<T, N> &rhs) {
+    PointTmpl<T, N> res;
+    for (int i = 0; i < N; ++i) {
+        res[i] = lhs[i] - rhs[i];
+    }
+    return res;
+}
+
+/// Coordinate-wise std::midpoint (integers round towards a).
+template<typename T, int N>
+PointTmpl<T, N> midpoint(const PointTmpl<T, N> &a, const PointTmpl<T, N> &b) {
+    PointTmpl<T, N> res;
+    for (int i = 0; i < N; ++i) {
+        res[i] = std::midpoint(a[i], b[i]);
+    }
+    return res;
+}
+
 template<typename T, int N, typename MultiplierType>
 PointTmpl<MultiplierType, N> operator*(const PointTmpl<T, N> &lhs, const MultiplierType x) {
     PointTmpl<MultiplierType, N> res;
@@ -222,7 +247,6 @@ PointTmpl<MultiplierType, N> operator*(const PointTmpl<T, N> &lhs, const Multipl
 
 template<typename T, int N>
 bool operator<(const PointTmpl<T, N> &lhs, const PointTmpl<T, N> &rhs) {
-    PointTmpl<T, N> res;
     for (int i = 0; i < N; ++i) {
         if (lhs[i] != rhs[i]) return lhs[i] < rhs[i];
     }
@@ -231,7 +255,6 @@ bool operator<(const PointTmpl<T, N> &lhs, const PointTmpl<T, N> &rhs) {
 
 template<typename T, int N>
 bool operator==(const PointTmpl<T, N> &lhs, const PointTmpl<T, N> &rhs) {
-    PointTmpl<T, N> res;
     for (int i = 0; i < N; ++i) {
         if (lhs[i] != rhs[i]) return false;
     }
@@ -244,4 +267,16 @@ bool operator!=(const PointTmpl<T, N> &lhs, const PointTmpl<T, N> &rhs) {
     return !(lhs == rhs);
 }
 
-};  // namespace aoc_utils
+}  // namespace aoc_utils
+
+/// Lets PointTmpl be a key of unordered containers.
+template <typename T, int N>
+struct std::hash<aoc_utils::PointTmpl<T, N>> {
+    std::size_t operator()(const aoc_utils::PointTmpl<T, N> &p) const noexcept {
+        std::size_t h = 0;
+        for (const auto &c : p.coords) {
+            h ^= std::hash<T>{}(c) + 0x9E3779B97F4A7C15ull + (h << 6) + (h >> 2);
+        }
+        return h;
+    }
+};

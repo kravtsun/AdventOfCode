@@ -12,38 +12,22 @@
 #include <utility>
 #include <vector>
 
+#include "aoc_utils/grid.h"
+#include "aoc_utils/io_helpers.h"
+
 namespace solution {
 
-static constexpr int DI[] = {-1, +1, 0, 0};
-static constexpr int DJ[] = {0, 0, -1, +1};
-static constexpr int NDIR = 4;
+using aoc_utils::grid::DI;
+using aoc_utils::grid::DJ;
+using aoc_utils::grid::NDIR;
+using aoc_utils::grid::cells;
 
 using Field = std::vector<std::string>;
 using Input = std::vector<Field>;
 using Answer = std::int64_t;
-using pii = std::pair<int, int>;
-
-inline bool isGoodPoint(const Field &field, const pii &p) {
-    const int n = static_cast<int>(field.size());
-    const int m = static_cast<int>(field[0].size());
-    return p.first >= 0 && p.first < n && p.second >= 0 && p.second < m && field[p.first][p.second] != '#';
-}
 
 inline Input parse(const std::vector<std::string> &lines) {
-    std::vector<Field> fields;
-    Field nextField;
-    for (const auto & l : lines) {
-        if (l.empty()) {
-            if (!nextField.empty()) fields.push_back(nextField);
-            nextField.clear();
-        } else {
-            nextField.push_back(l);
-        }
-    }
-    if (!nextField.empty()) {
-        fields.push_back(nextField);
-    }
-    return fields;
+    return aoc_utils::split_blocks(lines);
 }
 
 namespace detail {
@@ -62,11 +46,11 @@ struct Grid {
             if (std::ssize(row) != m) throw std::invalid_argument("Field rows must all have the same length");
         }
         std::vector<int> bfs;
-        for (auto [i, j] : std::views::cartesian_product(std::views::iota(0, n), std::views::iota(0, m))) {
+        for (auto [i, j] : cells(n, m)) {
             const int c = i * m + j;
             for (int k = 0; k < NDIR; ++k) {
-                const pii to{i + DI[k], j + DJ[k]};
-                step[c * NDIR + k] = isGoodPoint(field, to) ? to.first * m + to.second : c;
+                const int ti = i + DI[k], tj = j + DJ[k];
+                step[c * NDIR + k] = aoc_utils::grid::is_free(field, ti, tj) ? ti * m + tj : c;
             }
             if (field[i][j] == 'S') {
                 toShelter[c] = 0;
@@ -94,7 +78,7 @@ inline Answer star1(const Input &fields) {
     for (const auto &field : fields) {
         const detail::Grid grid(field);
         int64_t thisFieldResult = 0;
-        for (auto [i, j] : std::views::cartesian_product(std::views::iota(0, grid.n), std::views::iota(0, grid.m))) {
+        for (auto [i, j] : cells(grid.n, grid.m)) {
             if (field[i][j] != '@') continue;
             const int d = grid.toShelter[i * grid.m + j];
             if (d == INT_MAX) throw std::logic_error("a robot cannot reach any shelter");
@@ -119,7 +103,7 @@ inline Answer star2(const Input &fields) {
         if (n * m >= (1 << 16)) throw std::length_error("region too large for 16-bit cell encoding");
         std::vector<uint16_t> start;
         int shelters = 0;
-        for (auto [i, j] : std::views::cartesian_product(std::views::iota(0, n), std::views::iota(0, m))) {
+        for (auto [i, j] : cells(n, m)) {
             if (field[i][j] == '@') start.push_back(static_cast<uint16_t>(i * m + j));
             if (field[i][j] == 'S') ++shelters;
         }

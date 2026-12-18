@@ -28,8 +28,9 @@ The root `CMakeLists.txt` is a single project that adds `aoc_utils` and one year
 `aoc_utils/` (C++23, used by 2025 and 2026 solutions) provides:
 
 - `aoc_test.h`: the shared GoogleTest harness for 2026 days (sample discovery, answer printing).
-- `io_helpers.h`: `read_lines(path)`, `char2digit(c)`, and `get_input_filepath(filename, itask)` / `get_example_input_filepath(itask)`.
-- `point.h`: `PointTmpl<T, N>` — a 2D/3D point with `x()/y()/z()`, arithmetic operators, `dist`/`distSquared`, and `left()/right()/up()/down()` helpers for 2D grid movement.
+- `io_helpers.h`: `read_lines(path)`, `split_blocks(lines)` (blank-line separated groups), `split_words(s, sep = ' ')` (non-empty `string_view` pieces), `char2digit(c)`, and `get_input_filepath(filename, itask)` / `get_example_input_filepath(itask)`.
+- `grid.h`: helpers for `vector<string>` grids addressed `(row, col)`, namespace `aoc_utils::grid`: `Dir` (UP, DOWN, LEFT, RIGHT), `NDIR`, `DI`/`DJ` step tables in that order, `reverse_dir(k)` (`k ^ 1`), `in_bounds`, `is_free(g, i, j, wall = '#')`, and `cells(n, m)` (row-major `(i, j)` range).
+- `point.h`: `PointTmpl<T, N>` — a 2D/3D point with `x()/y()/z()`, `+`/`-`/scalar `*`, `midpoint`, a `std::hash` specialisation, `dist`/`distSquared`, and `left()/right()/up()/down()` helpers for 2D grid movement (x = column, y = row).
 - `field.h` / `field.cpp`: `Field` — a char-grid wrapper over `vector<string>` indexed by `Field::Point` (`PointTmpl<int, 2>`), with `is_good_point`, `height`/`width`, and `symbol_location`.
 
 ## Solution structure

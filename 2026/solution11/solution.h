@@ -13,6 +13,8 @@
 #include <utility>
 #include <vector>
 
+#include "aoc_utils/io_helpers.h"
+
 namespace solution {
 
 using Answer = std::int64_t;
@@ -44,9 +46,7 @@ inline std::expected<int64_t, std::string> parseNumber(std::string_view token) {
 }
 
 inline std::expected<Instruction, std::string> parseInstruction(std::string_view line) {
-    const auto tokens = line | std::views::split(' ') | std::views::transform([](auto r) { return std::string_view(r); }) |
-                        std::views::filter([](std::string_view t) { return !t.empty(); }) |
-                        std::ranges::to<std::vector>();
+    const auto tokens = aoc_utils::split_words(line);
     if (tokens.size() != 5 && tokens.size() != 9) return std::unexpected("bad token count: '" + std::string(line) + "'");
     if (tokens[0] != "acc" || tokens[1] != "=") return std::unexpected("expected 'acc =': '" + std::string(line) + "'");
 

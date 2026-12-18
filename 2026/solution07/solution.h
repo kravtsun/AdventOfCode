@@ -5,9 +5,7 @@
 #include <cmath>
 #include <format>
 #include <map>
-#include <numeric>
 #include <optional>
-#include <ranges>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -16,15 +14,18 @@
 #include <variant>
 #include <vector>
 
+#include "aoc_utils/io_helpers.h"
+#include "aoc_utils/point.h"
+
 namespace solution {
 
-using pii = std::pair<int, int>;
+using Point = aoc_utils::PointTmpl<int, 2>;
 
 struct At {
-    pii pos;
+    Point pos;
 };
 struct Bias {
-    pii delta;
+    Point delta;
     std::string from;
 };
 struct Between {
@@ -52,15 +53,15 @@ inline int parseInt(std::string_view s) {
     return v;
 }
 
-inline pii parseTwoNumbers(std::string_view s) {
+inline Point parseTwoNumbers(std::string_view s) {
     const auto comma = s.find(',');
     if (comma == std::string_view::npos) throw std::invalid_argument("Expected 'x,y': " + std::string(s));
     return {parseInt(s.substr(0, comma)), parseInt(s.substr(comma + 1))};
 }
 
-inline pii betweenPoints(pii a, pii b) {
-    assert((a.first - b.first) % 2 == 0 && (a.second - b.second) % 2 == 0);
-    return {std::midpoint(a.first, b.first), std::midpoint(a.second, b.second)};
+inline Point betweenPoints(const Point &a, const Point &b) {
+    assert((a.x() - b.x()) % 2 == 0 && (a.y() - b.y()) % 2 == 0);
+    return aoc_utils::midpoint(a, b);
 }
 
 } // namespace detail
@@ -69,10 +70,7 @@ inline Task parse(const std::vector<std::string> &lines) {
     Task instructions;
     instructions.reserve(lines.size());
     for (const auto &line : lines) {
-        const auto words = line | std::views::split(' ') |
-                           std::views::transform([](auto r) { return std::string_view(r.begin(), r.end()); }) |
-                           std::views::filter([](std::string_view w) { return !w.empty(); }) |
-                           std::ranges::to<std::vector>();
+        const auto words = aoc_utils::split_words(line);
         const auto fail = [&line] { return std::invalid_argument("Unknown instruction: " + line); };
         if (words.size() < 4 || words[1] != "is") throw fail();
         std::string name(words[0]);
@@ -94,28 +92,28 @@ inline Answer star1(const Task &instructions) {
     for (const auto &instr : instructions) {
         nameToInstructions[instr.name].push_back(&instr);
     }
-    std::map<std::string, pii> resolved;
+    std::map<std::string, Point> resolved;
     std::set<std::string> inProgress;
     // Returns name's position, or nullopt if no instruction resolves it without
     // going through a name that is already being resolved (a cycle).
-    const auto DFS = [&](this auto& self, const std::string &name) -> std::optional<pii> {
+    const auto DFS = [&](this auto& self, const std::string &name) -> std::optional<Point> {
         if (auto it = resolved.find(name); it != resolved.end()) return it->second;
         if (!nameToInstructions.contains(name)) {
             throw std::logic_error("Unknown instruction name: " + name);
         }
         if (!inProgress.insert(name).second) return std::nullopt;
-        std::optional<pii> res;
+        std::optional<Point> res;
         for (const auto *instr : nameToInstructions.at(name)) {
             res = std::visit(
                 detail::Overloaded{
-                    [](const At &at) -> std::optional<pii> { return at.pos; },
-                    [&](const Bias &bias) -> std::optional<pii> {
+                    [](const At &at) -> std::optional<Point> { return at.pos; },
+                    [&](const Bias &bias) -> std::optional<Point> {
                         if (auto from = self(bias.from)) {
-                            return pii{from->first + bias.delta.first, from->second + bias.delta.second};
+                            return *from + bias.delta;
                         }
                         return std::nullopt;
                     },
-                    [&](const Between &between) -> std::optional<pii> {
+                    [&](const Between &between) -> std::optional<Point> {
                         auto from = self(between.a);
                         auto to = from ? self(between.b) : std::nullopt;
                         if (from && to) return detail::betweenPoints(*from, *to);
@@ -131,7 +129,7 @@ inline Answer star1(const Task &instructions) {
     };
     auto shovel = DFS("SHOVEL");
     if (!shovel) throw std::logic_error("SHOVEL position cannot be determined");
-    return std::format("{},{}", shovel->first, shovel->second);
+    return std::format("{},{}", shovel->x(), shovel->y());
 }
 
 // No sample is published for Part 2, so it is only checked against the real input.
@@ -167,14 +165,14 @@ inline Answer star2(const Task &instructions) {
         std::visit(detail::Overloaded{
                        [&](const At &at) {
                            row[self] = 1;
-                           row[n] = at.pos.first;
-                           row[n + 1] = at.pos.second;
+                           row[n] = at.pos.x();
+                           row[n + 1] = at.pos.y();
                        },
                        [&](const Bias &bias) {
                            row[self] += 1;
                            row[nameToIndex.at(bias.from)] -= 1;
-                           row[n] = bias.delta.first;
-                           row[n + 1] = bias.delta.second;
+                           row[n] = bias.delta.x();
+                           row[n + 1] = bias.delta.y();
                        },
                        [&](const Between &between) {
                            row[self] += 2;

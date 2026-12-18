@@ -9,11 +9,13 @@
 #include <functional>
 #include <queue>
 #include <ranges>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
+
+#include "aoc_utils/grid.h"
+#include "aoc_utils/io_helpers.h"
 
 namespace solution {
 
@@ -30,33 +32,19 @@ using Input = std::vector<Room>;
 
 inline Input parse(const std::vector<std::string> &lines) {
     Input rooms;
-    size_t pos = 0;
-    const auto line = [&](size_t i) -> const std::string & {
-        if (i >= lines.size()) throw std::invalid_argument("Unexpected end of input");
-        return lines[i];
-    };
-    // Reads a field starting at pos and skips the blank line that follows it.
-    const auto readField = [&] {
-        Field field;
-        for (; pos < lines.size() && !lines[pos].empty(); ++pos) field.push_back(lines[pos]);
-        ++pos;
-        return field;
-    };
-    while (pos < lines.size()) {
-        if (lines[pos].empty()) {
-            ++pos;
-            continue;
+    // Each room is three blank-line separated blocks: the header line, then its two fields.
+    auto blocks = aoc_utils::split_blocks(lines);
+    if (blocks.size() % 3 != 0) throw std::invalid_argument("Expected a header and two fields per room");
+    for (size_t b = 0; b < blocks.size(); b += 3) {
+        const auto &header = blocks[b];
+        if (header.size() != 1) throw std::invalid_argument("Expected blank line after room header: '" + header[0] + "'");
+        const auto words = aoc_utils::split_words(header[0]);
+        if (words.size() != 2 || words[0] != "Room" || words[1].size() != 4 || words[1][0] != '"' ||
+            words[1][2] != '"' || words[1][3] != ':') {
+            throw std::invalid_argument("Bad room header: '" + header[0] + "'");
         }
-        std::istringstream is{lines[pos]};
-        std::string keyword, quoted;
-        is >> keyword >> quoted;
-        if (keyword != "Room" || quoted.size() != 4 || quoted[0] != '"' || quoted[2] != '"' || quoted[3] != ':') {
-            throw std::invalid_argument("Bad room header: '" + lines[pos] + "'");
-        }
-        if (!line(pos + 1).empty()) throw std::invalid_argument("Expected blank line after room header");
-        pos += 2;
-        Room room{.name = quoted[1], .fieldRecursive = readField(), .fieldMundane = readField()};
-        if (room.fieldRecursive.empty() || room.fieldRecursive.size() != room.fieldMundane.size()) {
+        Room room{.name = words[1][1], .fieldRecursive = std::move(blocks[b + 1]), .fieldMundane = std::move(blocks[b + 2])};
+        if (room.fieldRecursive.size() != room.fieldMundane.size()) {
             throw std::invalid_argument(std::string("Bad fields for room '") + room.name + "'");
         }
         const auto n = room.fieldRecursive.size();
@@ -71,19 +59,12 @@ inline Input parse(const std::vector<std::string> &lines) {
     return rooms;
 }
 
-// TDLR
-static constexpr int NDIR = 4;
-enum class Dir { UP = 0, DOWN, LEFT, RIGHT };
-static constexpr int DI[NDIR] = {-1, +1, 0, 0};
-static constexpr int DJ[NDIR] = {0, 0, -1, +1};
+using aoc_utils::grid::DI;
+using aoc_utils::grid::DJ;
+using aoc_utils::grid::NDIR;
+using aoc_utils::grid::Dir;
 
 static constexpr int64_t kUnreachable = LLONG_MAX;
-
-inline bool isGoodPoint(const Field &field, const std::pair<int, int> &p) {
-    return p.first >= 0 && p.second >= 0 &&
-        p.first < static_cast<int>(field.size()) && p.second < static_cast<int>(field[0].size()) &&
-        field[p.first][p.second] != '#';
-}
 
 // Border cells of a room, in coordinates local to that room's square of side fieldSize,
 // and the shortest distances between them (flat ports.size() x ports.size() matrix).
@@ -112,7 +93,7 @@ inline Dir portToDir(const int64_t fieldSize, const pii &p) {
 inline Node mundaneNode(const Field &fieldMundane) {
     Node node;
     const auto n = fieldMundane.size();
-    for (auto [i, j] : std::views::cartesian_product(std::views::iota(size_t{0}, n), std::views::iota(size_t{0}, n))) {
+    for (auto [i, j] : aoc_utils::grid::cells(n, n)) {
         if ((i == 0 || j == 0 || i == n - 1 || j == n - 1) && fieldMundane[i][j] == '.') {
             node.ports.emplace_back(i, j);
         }
@@ -139,7 +120,7 @@ inline Node mundaneNode(const Field &fieldMundane) {
             q.pop();
             for (int k = 0; k < NDIR; ++k) {
                 pii to{v.first + DI[k], v.second + DJ[k]};
-                if (!isGoodPoint(fieldMundane, to)) continue;
+                if (!aoc_utils::grid::is_free(fieldMundane, to.first, to.second)) continue;
                 if (d[to.first * n + to.second] != kUnreachable) continue;
                 q.push(to);
                 d[to.first * n + to.second] = d[v.first * n + v.second] + 1;
