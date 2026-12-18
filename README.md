@@ -60,7 +60,7 @@ Build all C++ days and run their tests:
     cmake --build build -j
     ctest --test-dir build
 
-Each C++ day is `solution.h` (the `parse`/`star1`/`star2` functions) plus a short `test.cpp` that registers its tests through the shared harness `aoc_utils/include/aoc_utils/aoc_test.h`; `2026/CMakeLists.txt` turns every day into a GoogleTest target `y2026_solutionNN_test`. `Sample.*` tests check the puzzle examples; `Real.*` tests run the star on the day's `input.txt` and print the answer. The answers are hidden for passing tests unless you add `-V`, for example `ctest --test-dir build -R 'y2026_solution07.Real' -V`. Not every day has a test for every star (day 07 has no `Sample.Part2`, only `Real.Part2`; day 12 has Part1 only), and a day is only as complete as its tests, so check the day's `solution.h`.
+Each C++ day is `solution.h` (the `parse`/`star1`/`star2` functions) plus a short `test.cpp` that registers its tests through the shared harness `aoc_utils/include/aoc_utils/aoc_test.h`; `2026/CMakeLists.txt` turns every day into a GoogleTest target `y2026_solutionNN_test`. `Sample.*` tests check the puzzle examples; `Real.*` tests run the star on the day's `input.txt` and print the answer. The answers are hidden for passing tests unless you add `-V`, for example `ctest --test-dir build -R 'y2026_solution07.Real' -V`. Not every day has a test for every star (day 12 has Part1 only; day 07's `Sample.Part2` uses a hand-made example, since the puzzle publishes none), and a day is only as complete as its tests, so check the day's `solution.h`.
 
 Python days: `cd 2026/solution01 && python3 main.py` (Python 3.9+, standard library only). The script runs its example tests first, then prints both answers for the `input.txt` next to it.
 

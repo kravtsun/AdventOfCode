@@ -110,37 +110,48 @@ class PointTmpl {
     }
 
     /// Returns the squared length (sum of squared coordinates) as uint64_t; integral T only.
-    [[nodiscard]] auto sqr() const
+    /// Each coordinate is widened before squaring, so the result wraps only if the true squared value exceeds 2^64 - 1.
+    [[nodiscard]] std::uint64_t sqr() const
         requires std::integral<T>
     {
         std::uint64_t res = 0;
-        for (int i = 0; i < N; ++i) {
-            res += coords[i] * coords[i];
+        for (const T c : coords) {
+            const std::uint64_t d = absDiff(c, T{0});
+            res += d * d;
         }
         return res;
     }
 
     /// Returns the squared Euclidean distance to rhs as uint64_t; integral T only.
-    [[nodiscard]] auto distSquared(const PointTmpl &rhs) const
+    /// Differences are taken in 64-bit unsigned arithmetic, so they never overflow T.
+    [[nodiscard]] std::uint64_t distSquared(const PointTmpl &rhs) const
         requires std::integral<T>
     {
         std::uint64_t res = 0;
         for (int i = 0; i < N; ++i) {
-            auto coords_diff =
-                static_cast<std::make_signed_t<T>>(coords[i]) - rhs.coords[i];
-            res += coords_diff * coords_diff;
+            const std::uint64_t d = absDiff(coords[i], rhs.coords[i]);
+            res += d * d;
         }
         return res;
     }
 
     /// Returns the Euclidean distance to rhs.
     [[nodiscard]] double dist(const PointTmpl &rhs) const {
-        return std::sqrt(static_cast<double>(distSquared(rhs)));
+        if constexpr (std::integral<T>) {
+            return std::sqrt(static_cast<double>(distSquared(rhs)));
+        } else {
+            double res = 0;
+            for (int i = 0; i < N; ++i) {
+                const double d = static_cast<double>(coords[i]) - static_cast<double>(rhs.coords[i]);
+                res += d * d;
+            }
+            return std::sqrt(res);
+        }
     }
 
-    /// Returns a mutable reference to coordinate i; throws if i >= N.
+    /// Returns a mutable reference to coordinate i; throws unless 0 <= i < N.
     T &operator[](int i) {
-        if (i >= N) {
+        if (i < 0 || i >= N) {
             throw std::runtime_error(
                 "operator is out of range for coordinates, i=" +
                 std::to_string(i) + "/" + std::to_string(N));
@@ -148,9 +159,9 @@ class PointTmpl {
         return coords[i];
     }
 
-    /// Returns coordinate i; throws if i >= N.
+    /// Returns coordinate i; throws unless 0 <= i < N.
     const T &operator[](int i) const {
-        if (i >= N) {
+        if (i < 0 || i >= N) {
             throw std::runtime_error(
                 "operator is out of range for coordinates, i=" +
                 std::to_string(i) + "/" + std::to_string(N));
@@ -208,6 +219,16 @@ class PointTmpl {
         newCoords[1]++;
         return PointTmpl<T, N>(newCoords);
     }
+
+   private:
+    /// |a - b| for integral T, computed in uint64_t so it cannot overflow.
+    static constexpr std::uint64_t absDiff(T a, T b)
+        requires std::integral<T>
+    {
+        const auto ua = static_cast<std::uint64_t>(a);
+        const auto ub = static_cast<std::uint64_t>(b);
+        return a >= b ? ua - ub : ub - ua;
+    }
 };
 
 template <PointCoordinate T, int N>
@@ -227,7 +248,7 @@ template<typename T, int N>
 PointTmpl<T, N> operator+(const PointTmpl<T, N> &lhs, const PointTmpl<T, N> &rhs) {
     PointTmpl<T, N> res;
     for (int i = 0; i < N; ++i) {
-        res[i] = lhs[i] + rhs[i];
+        res.coords[i] = lhs.coords[i] + rhs.coords[i];
     }
     return res;
 }
@@ -236,7 +257,7 @@ template<typename T, int N>
 PointTmpl<T, N> operator-(const PointTmpl<T, N> &lhs, const PointTmpl<T, N> &rhs) {
     PointTmpl<T, N> res;
     for (int i = 0; i < N; ++i) {
-        res[i] = lhs[i] - rhs[i];
+        res.coords[i] = lhs.coords[i] - rhs.coords[i];
     }
     return res;
 }
@@ -246,7 +267,7 @@ template<typename T, int N>
 PointTmpl<T, N> midpoint(const PointTmpl<T, N> &a, const PointTmpl<T, N> &b) {
     PointTmpl<T, N> res;
     for (int i = 0; i < N; ++i) {
-        res[i] = std::midpoint(a[i], b[i]);
+        res.coords[i] = std::midpoint(a.coords[i], b.coords[i]);
     }
     return res;
 }
@@ -256,7 +277,7 @@ template <PointCoordinate T, int N, PointCoordinate M>
 PointTmpl<std::common_type_t<T, M>, N> operator*(const PointTmpl<T, N> &lhs, const M x) {
     PointTmpl<std::common_type_t<T, M>, N> res;
     for (int i = 0; i < N; ++i) {
-        res[i] = lhs[i] * x;
+        res.coords[i] = lhs.coords[i] * x;
     }
     return res;
 }

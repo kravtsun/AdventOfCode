@@ -99,6 +99,9 @@ void check_samples(const fs::path &dir, int star_no, Parse parse, Star star) {
             indices.insert(std::stoi(match[2].str()));
         }
     }
+    // A missing or misnamed sample file must not turn the test vacuously green;
+    // a day without samples for a star should not register AOC_TEST_SAMPLE for it.
+    ASSERT_FALSE(indices.empty()) << "no example_*_" << star_tag << "_N.txt files in " << dir;
     for (const int index : indices) {
         const auto answer_path = dir / std::format("example_answer_{}_{}.txt", star_tag, index);
         auto input_path = dir / std::format("example_input_{}_{}.txt", star_tag, index);

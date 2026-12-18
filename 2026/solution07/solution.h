@@ -132,7 +132,8 @@ inline Answer star1(const Task &instructions) {
     return std::format("{},{}", shovel->x(), shovel->y());
 }
 
-// No sample is published for Part 2, so it is only checked against the real input.
+// No sample is published for Part 2; example_input_star2_1.txt is a hand-made system
+// (D has two consistent definitions, X only appears on right-hand sides) with X = 6,10.
 inline Answer star2(const Task &instructions) {
     // Every name is an unknown; each instruction yields one equation per coordinate,
     // so both coordinates share the same coefficients and differ only in the right-hand side.
